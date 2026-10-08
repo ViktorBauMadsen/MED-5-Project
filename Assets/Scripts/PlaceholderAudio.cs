@@ -8,11 +8,14 @@ public static class PlaceholderAudio
 
     static AudioClip correct, wrong, hum, thud, touch;
 
-    public static AudioClip Correct => correct ??= Tones("Correct", new[] { 660f, 880f }, 0.15f);
-    public static AudioClip Wrong => wrong ??= Tones("Wrong", new[] { 220f, 165f }, 0.2f);
-    public static AudioClip Hum => hum ??= HumPulse("Hum", 110f, 0.8f);
-    public static AudioClip Thud => thud ??= Decaying("Thud", 70f, 0.25f, 18f, 0.5f);
-    public static AudioClip Touch => touch ??= Decaying("Touch", 1568f, 0.08f, 40f, 0f);
+    // Clips made at runtime are destroyed when Play mode ends, but with domain reload disabled
+    // (Enter Play Mode Options) these static fields survive into the next session. `== null` uses Unity's
+    // destroyed-object check (unlike `??=`), so a stale clip gets regenerated instead of reused.
+    public static AudioClip Correct => correct == null ? correct = Tones("Correct", new[] { 660f, 880f }, 0.15f) : correct;
+    public static AudioClip Wrong => wrong == null ? wrong = Tones("Wrong", new[] { 220f, 165f }, 0.2f) : wrong;
+    public static AudioClip Hum => hum == null ? hum = HumPulse("Hum", 110f, 0.8f) : hum;
+    public static AudioClip Thud => thud == null ? thud = Decaying("Thud", 70f, 0.25f, 18f, 0.5f) : thud;
+    public static AudioClip Touch => touch == null ? touch = Decaying("Touch", 1568f, 0.08f, 40f, 0f) : touch;
 
     // Sequence of sine notes, each fading out to avoid clicks.
     static AudioClip Tones(string name, float[] frequencies, float noteLength)

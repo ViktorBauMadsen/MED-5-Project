@@ -27,6 +27,10 @@ Designed first and foremost for **blind / visually impaired players**, but also 
 - XR: **XR Interaction Toolkit 3.6.1**, **OpenXR 1.18.0**, XR Plugin Management 4.6.1.
 - Player rig: `XR Origin (XR Rig)` prefab from XRI "Starter Assets" sample.
 - Scenes: `Assets/Scenes/PlayScene.unity` (main working scene), `SampleScene.unity` (template leftover).
+- **Enter Play Mode Options are on with domain + scene reload DISABLED** (EditorSettings `m_EnterPlayModeOptions: 3`).
+  Static fields survive between Play sessions: never cache Unity objects in statics with `??=` (destroyed objects
+  aren't C#-null); use Unity's `== null` check or reset statics via `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]`.
+  Static event subscriptions must be removed in OnDestroy/OnDisable.
 - Target headset: TBD (if Meta Quest standalone: Android build support module must be installed — currently only Windows + WebGL are).
 
 ## Progress log
@@ -63,5 +67,8 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   orbs are right in front. `ArtifactRoom.display` is hidden `hideDisplayDelay` 0.5 s after the correct choice.
   "Apply Pedestal Spacing" menu removed (obsolete); this layout needs a rebuild.
 - 2026-10-08: Display moved right in front of each room's exit door (0.1 m gap, `DisplayGapToDoor`), pedestals at
-  x = ±0.4. A 0.8 m `Divider` fills the gap between them (rig CharacterController is 0.2 m wide, stepOffset 0.5). Builder: pedestals at x = ±0.9,
-  visual-only `Path_Carpet`. Note: invisible collider walls were rejected because NearFar ray mask is Everything.
+  x = ±0.4. A 0.8 m `Divider` fills the gap between them (rig CharacterController is 0.2 m wide, stepOffset 0.5).
+  Visual-only `Path_Carpet`. Note: invisible collider walls were rejected because NearFar ray mask is Everything.
+- 2026-10-08: Bug fix: from the 2nd Play session on, no sound + artifacts unselectable (MissingReferenceException on
+  touchClip/correctClip). Cause: `PlaceholderAudio` cached clips in statics with `??=`; with domain reload disabled the
+  destroyed clips were reused. Fixed with Unity `== null` checks.
