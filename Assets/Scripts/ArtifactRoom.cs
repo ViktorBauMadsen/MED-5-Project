@@ -196,9 +196,13 @@ public class ArtifactRoom : MonoBehaviour
 
         // Property blocks tint the renderers without creating or modifying material assets.
         Color tint = realOne == Choice.Random ? Color.grey : realOne == candidate ? Color.green : Color.red;
-        foreach (var r in artifact.GetComponentsInChildren<Renderer>())
+        // Orbs: real = green, fake = red. 3D models (children of the orb): only the fake is tinted red,
+        // the real one keeps its own colors.
+        bool isFake = realOne != Choice.Random && realOne != candidate;
+        foreach (var r in artifact.GetComponentsInChildren<Renderer>(true))
         {
-            if (showRealFakeColors)
+            bool isModel = r.gameObject != artifact.gameObject;
+            if (showRealFakeColors && (!isModel || isFake))
             {
                 var block = new MaterialPropertyBlock();
                 r.GetPropertyBlock(block);
