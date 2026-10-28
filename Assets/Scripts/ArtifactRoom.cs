@@ -5,7 +5,7 @@ using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
-// One artifact room: two candidate artifacts (one real, one fake). Selecting the real one
+// One artifact room: two candidate artifacts (one real, one fake). Choosing the real one (trigger while holding it)
 // solves the room, hides the display (pedestals blocking the path) and removes the door to the next room. Every outcome gives audio + haptic
 // feedback so the choice works without vision.
 // While the room is active (previous room solved, this one not yet), both artifacts emit a repeating
@@ -17,8 +17,8 @@ public class ArtifactRoom : MonoBehaviour
 
     [Tooltip("The artifact's name. The two candidates are named \"(Real) <name>\" / \"(Fake) <name>\" automatically.")]
     [SerializeField] string artifactName;
-    [SerializeField] XRSimpleInteractable artifactA;
-    [SerializeField] XRSimpleInteractable artifactB;
+    [SerializeField] XRBaseInteractable artifactA;
+    [SerializeField] XRBaseInteractable artifactB;
     [Tooltip("Which artifact is the real one. Random picks one when the scene starts.")]
     [SerializeField] Choice correctArtifact = Choice.A;
     [Tooltip("Door that disappears when the correct artifact is chosen. Leave empty for the last room.")]
@@ -29,6 +29,17 @@ public class ArtifactRoom : MonoBehaviour
     [SerializeField, Min(0f)] float hideDisplayDelay = 0.5f;
     [Tooltip("This room becomes active when the previous room is solved. Leave empty for the first artifact room (active from the start).")]
     [SerializeField] ArtifactRoom previousRoom;
+
+    [Header("Narration")]
+    [Tooltip("The artifact's intro (e.g. \"Uroksen Intro\"). Plays when the player enters the room, followed by the narrator's Room intro.")]
+    [SerializeField] AudioClip artifactIntroClip;
+    [Tooltip("Plays while the player holds the REAL artifact (\"... Korrekt\").")]
+    [SerializeField] AudioClip realClip;
+    [Tooltip("Plays while the player holds the FAKE artifact (\"... Falsk\").")]
+    [SerializeField] AudioClip fakeClip;
+    [Tooltip("The intros start when the player's head passes this local Z (room space; the room's center is 0).")]
+    [SerializeField] float entryLocalZ = -4f;
+    [SerializeField, Range(0f, 1f)] float artifactVoiceVolume = 1f;
 
     [Header("Testing")]
     [Tooltip("Tint the real artifact green and the fake one red (grey while Random is unresolved). Turn off for real models.")]
@@ -72,12 +83,23 @@ public class ArtifactRoom : MonoBehaviour
     public bool IsActive { get; private set; }
     public bool IsSolved { get; private set; }
 
-    XRSimpleInteractable correct;
+    XRBaseInteractable correct;
     AudioSource beaconA;
     AudioSource beaconB;
+    AudioSource voiceA;
+    AudioSource voiceB;
+    Pose homeA;
+    Pose homeB;
+    MuseumNarrator narrator;
+    bool introPlayed;
 
     void Awake()
     {
+        if (artifactA != null) homeA = new Pose(artifactA.transform.localPosition, artifactA.transform.localRotation);
+        if (artifactB != null) homeB = new Pose(artifactB.transform.localPosition, artifactB.transform.localRotation);
+        voiceA = CreateVoiceSource(artifactA);
+        voiceB = CreateVoiceSource(artifactB);
+
         var choice = correctArtifact;
         if (choice == Choice.Random)
             choice = Random.value < 0.5f ? Choice.A : Choice.B;
@@ -95,6 +117,8 @@ public class ArtifactRoom : MonoBehaviour
 
     void Start()
     {
+        narrator = FindAnyObjectByType<MuseumNarrator>();
+
         if (previousRoom == null)
             Activate();
         else
@@ -160,7 +184,32 @@ public class ArtifactRoom : MonoBehaviour
         if (beaconB != null) beaconB.Stop();
     }
 
-    AudioSource CreateBeaconSource(XRSimpleInteractable artifact, float pitch)
+    // Artifact intro + Room intro, once, when the player walks into the active room.
+    void Update()
+    {
+        if (introPlayed || !IsActive || narrator == null || narrator.IsGameIntroPlaying)
+            return;
+        var cam = Camera.main;
+        if (cam == null || transform.InverseTransformPoint(cam.transform.position).z < entryLocalZ)
+            return;
+        introPlayed = true;
+        narrator.PlaySequence(artifactIntroClip, narrator.RoomIntroClip);
+    }
+
+    // The real / fake description plays from the artifact itself while it's held.
+    AudioSource CreateVoiceSource(XRBaseInteractable artifact)
+    {
+        if (artifact == null)
+            return null;
+        var source = artifact.gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = 1f;
+        source.minDistance = 1f;
+        source.volume = artifactVoiceVolume;
+        return source;
+    }
+
+    AudioSource CreateBeaconSource(XRBaseInteractable artifact, float pitch)
     {
         if (artifact == null)
             return null;
@@ -185,7 +234,7 @@ public class ArtifactRoom : MonoBehaviour
         RefreshArtifact(artifactB, realOne, Choice.B);
     }
 
-    void RefreshArtifact(XRSimpleInteractable artifact, Choice realOne, Choice candidate)
+    void RefreshArtifact(XRBaseInteractable artifact, Choice realOne, Choice candidate)
     {
         if (artifact == null)
             return;
@@ -217,13 +266,20 @@ public class ArtifactRoom : MonoBehaviour
         }
     }
 
+    // Interaction:
+    // - touch (hover) = click + tick haptic
+    // - grab (grip) = pick the artifact up; its real/fake description plays from the start
+    // - release = the artifact snaps back onto its pedestal and its description stops
+    // - trigger while holding = choose this artifact as the real one
     void OnEnable()
     {
         foreach (var artifact in new[] { artifactA, artifactB })
         {
             if (artifact == null) continue;
             artifact.hoverEntered.AddListener(OnArtifactTouched);
-            artifact.selectEntered.AddListener(OnArtifactSelected);
+            artifact.selectEntered.AddListener(OnArtifactGrabbed);
+            artifact.selectExited.AddListener(OnArtifactReleased);
+            artifact.activated.AddListener(OnArtifactChosen);
         }
     }
 
@@ -233,11 +289,13 @@ public class ArtifactRoom : MonoBehaviour
         {
             if (artifact == null) continue;
             artifact.hoverEntered.RemoveListener(OnArtifactTouched);
-            artifact.selectEntered.RemoveListener(OnArtifactSelected);
+            artifact.selectEntered.RemoveListener(OnArtifactGrabbed);
+            artifact.selectExited.RemoveListener(OnArtifactReleased);
+            artifact.activated.RemoveListener(OnArtifactChosen);
         }
     }
 
-    // Confirms "your hand is on an artifact" before the player commits to a choice.
+    // Confirms "your hand is on an artifact".
     void OnArtifactTouched(HoverEnterEventArgs args)
     {
         var touched = args.interactableObject.transform;
@@ -247,12 +305,61 @@ public class ArtifactRoom : MonoBehaviour
             haptics.SendHapticImpulse(touchHapticAmplitude, touchHapticDuration);
     }
 
-    void OnArtifactSelected(SelectEnterEventArgs args)
+    void OnArtifactGrabbed(SelectEnterEventArgs args)
+    {
+        var grabbed = args.interactableObject as XRBaseInteractable;
+        if (narrator != null)
+            narrator.Stop();
+        StopVoices();
+        var voice = grabbed == artifactA ? voiceA : voiceB;
+        if (voice == null)
+            return;
+        voice.clip = grabbed == correct ? realClip : fakeClip;
+        voice.volume = artifactVoiceVolume;
+        if (voice.clip != null)
+            voice.Play(); // always from the start
+    }
+
+    void OnArtifactReleased(SelectExitEventArgs args)
+    {
+        var released = args.interactableObject as XRBaseInteractable;
+        (released == artifactA ? voiceA : voiceB)?.Stop();
+        // Wait a frame: the grab interactable restores its parent / physics state on release.
+        StartCoroutine(SnapHomeNextFrame(released));
+    }
+
+    IEnumerator SnapHomeNextFrame(XRBaseInteractable artifact)
+    {
+        yield return null;
+        SnapHome(artifact);
+    }
+
+    void SnapHome(XRBaseInteractable artifact)
+    {
+        if (artifact == null)
+            return;
+        var home = artifact == artifactA ? homeA : homeB;
+        artifact.transform.SetLocalPositionAndRotation(home.position, home.rotation);
+        var body = artifact.GetComponent<Rigidbody>();
+        if (body != null && !body.isKinematic)
+        {
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+        }
+    }
+
+    void StopVoices()
+    {
+        if (voiceA != null) voiceA.Stop();
+        if (voiceB != null) voiceB.Stop();
+    }
+
+    void OnArtifactChosen(ActivateEventArgs args)
     {
         if (IsSolved)
             return;
 
-        var chosen = args.interactableObject as XRSimpleInteractable;
+        var chosen = args.interactableObject as XRBaseInteractable;
         var haptics = args.interactorObject.transform.GetComponentInParent<HapticImpulsePlayer>();
 
         if (chosen == correct)
@@ -260,6 +367,12 @@ public class ArtifactRoom : MonoBehaviour
             IsSolved = true;
             IsActive = false;
             StopBeacons();
+            StopVoices();
+            // Let go of the artifact so it is back on the pedestal before the display hides.
+            if (chosen.isSelected && chosen.interactionManager != null)
+                chosen.interactionManager.CancelInteractableSelection((IXRSelectInteractable)chosen);
+            SnapHome(chosen);
+
             var soundPosition = door != null ? door.transform.position : chosen.transform.position;
             AudioSource.PlayClipAtPoint(correctClip, soundPosition);
             if (haptics != null)

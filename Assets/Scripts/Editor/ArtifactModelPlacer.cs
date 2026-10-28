@@ -42,7 +42,7 @@ public static class ArtifactModelPlacer
             Transform source = null;
             foreach (var prop in new[] { "artifactA", "artifactB" })
             {
-                var orb = so.FindProperty(prop).objectReferenceValue as XRSimpleInteractable;
+                var orb = so.FindProperty(prop).objectReferenceValue as XRBaseInteractable;
                 if (orb == null)
                 {
                     log.AppendLine($"{room.name}: {prop} not assigned, skipped.");
@@ -79,7 +79,7 @@ public static class ArtifactModelPlacer
 
         return Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID)
             .Where(t => t.name.Contains(key) && (t.parent == null || !t.parent.name.Contains(key))
-                        && t.GetComponentInParent<XRSimpleInteractable>(true) == null) // not on another pedestal
+                        && t.GetComponentInParent<XRBaseInteractable>(true) == null) // not on another pedestal
             .OrderBy(t => t.name.Length) // "Model" before "Model (1)"
             .FirstOrDefault();
     }
@@ -96,7 +96,7 @@ public static class ArtifactModelPlacer
         return copy.transform;
     }
 
-    static void Place(Transform model, XRSimpleInteractable real)
+    static void Place(Transform model, XRBaseInteractable real)
     {
         var orb = real.transform;
         Undo.SetTransformParent(model, orb, "Place Artifact Model");

@@ -172,7 +172,7 @@ public static class MuseumPlaceholderBuilder
                 continue;
 
             Undo.RecordObject(artifactRoom, "Apply Artifact Names");
-            foreach (var interactable in room.GetComponentsInChildren<XRSimpleInteractable>())
+            foreach (var interactable in room.GetComponentsInChildren<XRBaseInteractable>())
                 Undo.RecordObject(interactable.gameObject, "Apply Artifact Names");
             artifactRoom.SetArtifactName(ArtifactNames[(i - 1) % ArtifactNames.Length]);
         }
@@ -180,7 +180,7 @@ public static class MuseumPlaceholderBuilder
         EditorSceneManager.MarkSceneDirty(root.scene);
     }
 
-    static XRSimpleInteractable CreatePedestal(string name, Transform parent, float x, Material pedestalMat, Material artifactMat)
+    static XRBaseInteractable CreatePedestal(string name, Transform parent, float x, Material pedestalMat, Material artifactMat)
     {
         var pedestal = CreateBox(name, parent,
             new Vector3(x, PedestalHeight / 2f, 0f),

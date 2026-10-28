@@ -1,0 +1,100 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion;
+
+// The voice narrator (non-spatial, "in the player's head"). Put this on the Museum root.
+// - Plays the game introduction when the scene starts; while it plays the player can only look around
+//   (all locomotion providers on the XR rig are switched off, then restored).
+// - Rooms use PlaySequence() for their intros; artifacts call Stop() when picked up.
+public class MuseumNarrator : MonoBehaviour
+{
+    [Tooltip("\"Introduktion til spil\": plays when the game starts.")]
+    [SerializeField] AudioClip gameIntroClip;
+    [Tooltip("\"Room intro\": plays in every artifact room after that artifact's own intro.")]
+    [SerializeField] AudioClip roomIntroClip;
+    [Tooltip("Player can't move (only look around) while the game introduction plays.")]
+    [SerializeField] bool lockMovementDuringIntro = true;
+    [SerializeField, Range(0f, 1f)] float volume = 1f;
+
+    public AudioClip RoomIntroClip => roomIntroClip;
+    public bool IsGameIntroPlaying { get; private set; }
+
+    AudioSource source;
+    Coroutine sequence;
+
+    void Awake()
+    {
+        source = gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = 0f; // 2D: a voice, not a sound in the room
+        source.volume = volume;
+    }
+
+    void Start()
+    {
+        if (gameIntroClip != null)
+            StartCoroutine(GameIntro());
+    }
+
+    IEnumerator GameIntro()
+    {
+        IsGameIntroPlaying = true;
+        var locked = lockMovementDuringIntro ? LockMovement() : null;
+
+        PlaySequence(gameIntroClip);
+        yield return sequence;
+
+        if (locked != null)
+            foreach (var provider in locked)
+                if (provider != null)
+                    provider.enabled = true;
+        IsGameIntroPlaying = false;
+    }
+
+    // Switches off every enabled locomotion provider (move, turn, teleport) and returns them for restoring.
+    // Head tracking is not a locomotion provider, so looking around keeps working.
+    static List<Behaviour> LockMovement()
+    {
+        var locked = new List<Behaviour>();
+        foreach (var provider in FindObjectsByType<LocomotionProvider>(FindObjectsSortMode.None))
+        {
+            if (!provider.enabled) continue;
+            provider.enabled = false;
+            locked.Add(provider);
+        }
+        return locked;
+    }
+
+    // Plays the clips one after another, replacing anything the narrator is currently saying.
+    public Coroutine PlaySequence(params AudioClip[] clips)
+    {
+        Stop();
+        sequence = StartCoroutine(Sequence(clips));
+        return sequence;
+    }
+
+    IEnumerator Sequence(AudioClip[] clips)
+    {
+        foreach (var clip in clips)
+        {
+            if (clip == null) continue;
+            source.clip = clip;
+            source.Play();
+            while (source.isPlaying)
+                yield return null;
+        }
+        sequence = null;
+    }
+
+    // Stops the room / artifact intros (the game intro can't be skipped this way).
+    public void Stop()
+    {
+        if (IsGameIntroPlaying && sequence != null)
+            return;
+        if (sequence != null)
+            StopCoroutine(sequence);
+        sequence = null;
+        source.Stop();
+    }
+}

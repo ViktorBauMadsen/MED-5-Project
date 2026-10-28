@@ -72,3 +72,10 @@ Designed first and foremost for **blind / visually impaired players**, but also 
 - 2026-10-08: Bug fix: from the 2nd Play session on, no sound + artifacts unselectable (MissingReferenceException on
   touchClip/correctClip). Cause: `PlaceholderAudio` cached clips in statics with `??=`; with domain reload disabled the
   destroyed clips were reused. Fixed with Unity `== null` checks.
+- 2026-10-28: Real 3D models on both pedestals (fake tinted red via ArtifactRoom tint), menu **MED5 > Place Artifact Models**.
+  Museum moved into friend's dome area (`MED5_Map_Objects`, Area_1..6 = Room_0..5) via **MED5 > Move Museum To New Area**
+  (old placeholder walls/floors deactivated, doors at dome exits). Don't re-run Build Placeholder Museum.
+- 2026-10-28: Narration (`Assets/Audio/Narration`). `MuseumNarrator` on Museum: plays "Introduktion til spil" at start with
+  all LocomotionProviders off (look only). Entering an active room (head local z > `entryLocalZ`) plays "<artifact> Intro"
+  then "Room intro". Artifacts are now `XRGrabInteractable` (kinematic): grip = pick up + play Korrekt/Falsk clip from start,
+  release = clip stops + snap back to pedestal, **trigger while holding = choose**. Setup menu **MED5 > Set Up Grabbing + Narration**.
