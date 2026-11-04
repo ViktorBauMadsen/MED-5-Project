@@ -17,13 +17,21 @@ public static class ArtifactModelPlacer
         ("Hvalfangerdragten", "Hollow_Man_Suit"),
         ("Egtvedpigen", "Ancient_Fur_Lined_Hearth"),
         ("Guldhornene", "Gilded_Horns_of_Heritage"),
+        ("Struensee øksen", "struensee_axe"),
     };
 
     const float MaxFootprint = 0.45f; // pedestal top is 0.5 x 0.5 m
     const float MaxHeight = 0.7f;
 
     [MenuItem("MED5/Place Artifact Models")]
-    static void PlaceModels()
+    static void PlaceModels() => PlaceModels(null, "Place Artifact Models");
+
+    // Only the Struensee room: the other rooms' models are left exactly as they are.
+    [MenuItem("MED5/Place Struensee Axe Only")]
+    static void PlaceStruenseeAxe() => PlaceModels("Struensee øksen", "Place Struensee Axe Only");
+
+    // onlyArtifact = null -> every room.
+    static void PlaceModels(string onlyArtifact, string title)
     {
         var log = new System.Text.StringBuilder();
         var rooms = Object.FindObjectsByType<ArtifactRoom>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -32,6 +40,8 @@ public static class ArtifactModelPlacer
         {
             var so = new SerializedObject(room);
             string name = so.FindProperty("artifactName").stringValue;
+            if (onlyArtifact != null && name != onlyArtifact)
+                continue;
             var entry = Models.FirstOrDefault(m => m.artifact == name);
             if (entry.modelKey == null)
             {
@@ -65,9 +75,11 @@ public static class ArtifactModelPlacer
             room.SetArtifactName(name); // re-apply labels + fake tint to the new models
         }
 
+        if (log.Length == 0)
+            log.AppendLine($"No room with artifact '{onlyArtifact}' found.");
         EditorSceneManager.MarkAllScenesDirty();
-        Debug.Log("[Place Artifact Models]\n" + log);
-        EditorUtility.DisplayDialog("Place Artifact Models", log.ToString(), "OK");
+        Debug.Log($"[{title}]\n" + log);
+        EditorUtility.DisplayDialog(title, log.ToString(), "OK");
     }
 
     // Prefer a model already under the real orb (re-run), otherwise the first match in the scene.

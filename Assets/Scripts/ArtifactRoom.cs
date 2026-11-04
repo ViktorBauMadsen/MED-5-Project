@@ -257,6 +257,7 @@ public class ArtifactRoom : MonoBehaviour
                 r.GetPropertyBlock(block);
                 block.SetColor("_BaseColor", tint); // URP shaders
                 block.SetColor("_Color", tint);     // built-in / legacy shaders
+                block.SetColor("baseColorFactor", tint); // glTFast (.glb models, e.g. the Struensee axe)
                 r.SetPropertyBlock(block);
             }
             else

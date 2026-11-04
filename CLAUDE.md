@@ -81,3 +81,5 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   release = clip stops + snap back to pedestal, **trigger while holding = choose**. Setup menu **MED5 > Set Up Grabbing + Narration**.
 - 2026-11-04: New artifact intros in `Narration/Intros` (used by the rooms); old ones moved to `Narration/old intros`
   (ignored by the setup menu).
+- 2026-11-04: Struensee axe (`struensee_axe_remesh.glb`) added to Place Artifact Models; all 5 rooms now have models.
+  **MED5 > Place Struensee Axe Only** places it without touching the other rooms (full menu resets every model's transform).
