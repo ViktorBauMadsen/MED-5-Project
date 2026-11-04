@@ -934,7 +934,7 @@ MonoBehaviour:
   display: {fileID: 273399171}
   hideDisplayDelay: 0.5
   previousRoom: {fileID: 207289366}
-  artifactIntroClip: {fileID: 8300000, guid: 74c4c8f077024ec489b861deb0c8a486, type: 3}
+  artifactIntroClip: {fileID: 8300000, guid: 3246ec6746191094d92248c45e252cb3, type: 3}
   realClip: {fileID: 8300000, guid: 68fc146e203ff354b880c62c534adbb2, type: 3}
   fakeClip: {fileID: 8300000, guid: b6f44b1c042dc694da4f875c373eb19f, type: 3}
   entryLocalZ: -4
@@ -1166,7 +1166,7 @@ MonoBehaviour:
   display: {fileID: 1818245448}
   hideDisplayDelay: 0.5
   previousRoom: {fileID: 488652886}
-  artifactIntroClip: {fileID: 8300000, guid: e6f38ccf3c038764b975c8c6286ad378, type: 3}
+  artifactIntroClip: {fileID: 8300000, guid: c5367c785e4b8a545acac4fe328eba11, type: 3}
   realClip: {fileID: 8300000, guid: 0cfe6b8ada915c747aa5d71b977786b8, type: 3}
   fakeClip: {fileID: 8300000, guid: 1606eb78939c76c42927a0f1d4332355, type: 3}
   entryLocalZ: -4
@@ -3250,7 +3250,7 @@ MonoBehaviour:
   display: {fileID: 1111377077}
   hideDisplayDelay: 0.5
   previousRoom: {fileID: 1134814414}
-  artifactIntroClip: {fileID: 8300000, guid: 5e779d2452ba0d748a6a1c0cf8440cc8, type: 3}
+  artifactIntroClip: {fileID: 8300000, guid: 7908efc602f1ca74cbb13b63e031269c, type: 3}
   realClip: {fileID: 8300000, guid: 542f5e0e8c42b5f44aceff6036b4516f, type: 3}
   fakeClip: {fileID: 8300000, guid: bb3620bd2c505814aa0b8d25bcecb7f9, type: 3}
   entryLocalZ: -4
@@ -4505,7 +4505,7 @@ MonoBehaviour:
   display: {fileID: 1587698978}
   hideDisplayDelay: 0.5
   previousRoom: {fileID: 141143156}
-  artifactIntroClip: {fileID: 8300000, guid: 66f0ba516b687d2428bdb91d1fa83fcc, type: 3}
+  artifactIntroClip: {fileID: 8300000, guid: b71130238933c9f45a50e5ffd4d9b5dc, type: 3}
   realClip: {fileID: 8300000, guid: cd8b02b47cf50b6439a042bf61aed8aa, type: 3}
   fakeClip: {fileID: 8300000, guid: abb30abe9d6c93044a7464c62daa9eaa, type: 3}
   entryLocalZ: -4
@@ -7305,7 +7305,7 @@ MonoBehaviour:
   display: {fileID: 69248769}
   hideDisplayDelay: 0.5
   previousRoom: {fileID: 0}
-  artifactIntroClip: {fileID: 8300000, guid: 48ad21d7b199b224f850c62635e0f1a0, type: 3}
+  artifactIntroClip: {fileID: 8300000, guid: 4dea134151f3bba4aba8d5d32783c73f, type: 3}
   realClip: {fileID: 8300000, guid: 6c605619e29b1f143a55bdf4ee352527, type: 3}
   fakeClip: {fileID: 8300000, guid: 16df19703bb5b124aa80accb3108289d, type: 3}
   entryLocalZ: -4

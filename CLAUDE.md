@@ -79,3 +79,5 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   all LocomotionProviders off (look only). Entering an active room (head local z > `entryLocalZ`) plays "<artifact> Intro"
   then "Room intro". Artifacts are now `XRGrabInteractable` (kinematic): grip = pick up + play Korrekt/Falsk clip from start,
   release = clip stops + snap back to pedestal, **trigger while holding = choose**. Setup menu **MED5 > Set Up Grabbing + Narration**.
+- 2026-11-04: New artifact intros in `Narration/Intros` (used by the rooms); old ones moved to `Narration/old intros`
+  (ignored by the setup menu).

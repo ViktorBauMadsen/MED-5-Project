@@ -13,6 +13,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 public static class NarrationSetup
 {
     const string ClipFolder = "Assets/Audio/Narration";
+    const string IntroFolder = ClipFolder + "/Intros";
+    const string OldIntroFolder = ClipFolder + "/old intros";
 
     // Artifact name (as in ArtifactRoom) -> start of its clip file names.
     static readonly (string artifact, string clipKey)[] ClipKeys =
@@ -21,19 +23,22 @@ public static class NarrationSetup
         ("Hvalfangerdragten", "hvalfanger"),
         ("Egtvedpigen", "egtvedpigen"),
         ("Guldhornene", "guldhornene"),
-        ("Struensee øksen", "struensee"),
+        ("Struensee øksen", "struense"), // matches "Struensee ..." and the new "Struense audio intro"
     };
 
     [MenuItem("MED5/Set Up Grabbing + Narration")]
     static void Setup()
     {
         var log = new System.Text.StringBuilder();
+        // Skips "old intros"; artifact intros come only from the "Intros" folder.
         var clips = AssetDatabase.FindAssets("t:AudioClip", new[] { ClipFolder })
             .Select(AssetDatabase.GUIDToAssetPath)
-            .Select(p => (name: Path.GetFileNameWithoutExtension(p).ToLowerInvariant(), clip: AssetDatabase.LoadAssetAtPath<AudioClip>(p)))
+            .Where(p => !p.StartsWith(OldIntroFolder + "/"))
+            .Select(p => (path: p, name: Path.GetFileNameWithoutExtension(p).ToLowerInvariant(), clip: AssetDatabase.LoadAssetAtPath<AudioClip>(p)))
             .ToArray();
         AudioClip Find(string start, string contains) =>
-            clips.FirstOrDefault(c => c.name.StartsWith(start) && (contains == null || c.name.Contains(contains))).clip;
+            clips.FirstOrDefault(c => c.name.StartsWith(start) && (contains == null || c.name.Contains(contains))
+                                      && (contains != "intro" || c.path.StartsWith(IntroFolder + "/"))).clip;
 
         // Narrator on the museum root.
         var museum = GameObject.Find("Museum");
