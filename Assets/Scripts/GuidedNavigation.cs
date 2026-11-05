@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
@@ -54,6 +55,8 @@ public class GuidedNavigation : MonoBehaviour
     HapticImpulsePlayer[] hapticPlayers;
     NearFarInteractor[] nearFarInteractors;
     readonly List<Behaviour> turnAndTeleportProviders = new List<Behaviour>();
+    JumpProvider[] jumpProviders;
+    float lockedRigX; // rig's sideways position on the path; only the lane clamp / recenter may change it
     readonly List<XRInputSubsystem> inputSubsystems = new List<XRInputSubsystem>();
 
     // Free-mode settings, captured once and restored when guided mode is switched off.
@@ -88,6 +91,10 @@ public class GuidedNavigation : MonoBehaviour
         turnAndTeleportProviders.AddRange(xrOrigin.GetComponentsInChildren<SnapTurnProvider>(true));
         turnAndTeleportProviders.AddRange(xrOrigin.GetComponentsInChildren<ContinuousTurnProvider>(true));
         turnAndTeleportProviders.AddRange(xrOrigin.GetComponentsInChildren<TeleportationProvider>(true));
+        // Jumping is never allowed (guided or free).
+        jumpProviders = xrOrigin.GetComponentsInChildren<JumpProvider>(true);
+        DisableJump();
+        lockedRigX = RigX();
 
         initialized = true;
         Apply();
@@ -148,6 +155,16 @@ public class GuidedNavigation : MonoBehaviour
 
         // The CharacterController keeps its own copy of the position; sync it with the moved transform.
         Physics.SyncTransforms();
+        lockedRigX = RigX();
+    }
+
+    float RigX() => transform.InverseTransformPoint(xrOrigin.Origin.transform.position).x;
+
+    void DisableJump()
+    {
+        foreach (var jump in jumpProviders)
+            if (jump != null && jump.enabled)
+                jump.enabled = false;
     }
 
     void OnValidate()
@@ -202,6 +219,8 @@ public class GuidedNavigation : MonoBehaviour
 
         foreach (var interactor in nearFarInteractors)
             interactor.enableFarCasting = false;
+
+        lockedRigX = RigX();
     }
 
     void RestoreFree()
@@ -231,8 +250,26 @@ public class GuidedNavigation : MonoBehaviour
     // Runs after locomotion has moved the rig this frame.
     void LateUpdate()
     {
-        if (!guidedMode || xrOrigin == null)
+        if (xrOrigin == null)
             return;
+
+        // Other scripts (e.g. the narrator unlocking movement after the intro) may switch providers back on.
+        DisableJump();
+        if (!guidedMode)
+            return;
+        foreach (var provider in turnAndTeleportProviders)
+            if (provider != null && provider.enabled)
+                provider.enabled = false;
+
+        // Never let collisions slide the rig sideways (e.g. walking into a round artifact or pedestal edge):
+        // undo any sideways shift locomotion caused this frame. Physically leaning/walking moves the head,
+        // not the rig, so that still works and is handled by the lane clamp below.
+        float drift = RigX() - lockedRigX;
+        if (Mathf.Abs(drift) > 0.0001f)
+        {
+            xrOrigin.Origin.transform.position -= transform.right * drift;
+            Physics.SyncTransforms();
+        }
 
         var head = xrOrigin.Camera.transform.position;
         float offset = transform.InverseTransformPoint(head).x;
@@ -243,6 +280,7 @@ public class GuidedNavigation : MonoBehaviour
             // Push the rig back so the head is on the lane edge again (also catches physical walking).
             var side = Mathf.Sign(offset) * transform.right;
             MoveRig(-side * excess);
+            lockedRigX = RigX();
             Bump(head + side * 0.5f);
         }
         else if (body != null && moveProvider != null && moveProvider.isLocomotionActive

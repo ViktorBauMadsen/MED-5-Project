@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion;
 
 // The voice narrator (non-spatial, "in the player's head"). Put this on the Museum root.
@@ -16,6 +17,10 @@ public class MuseumNarrator : MonoBehaviour
     [Tooltip("Player can't move (only look around) while the game introduction plays.")]
     [SerializeField] bool lockMovementDuringIntro = true;
     [SerializeField, Range(0f, 1f)] float volume = 1f;
+    [Header("Playtesting")]
+    [Tooltip("Skip button (right controller A / keyboard Space) stops the current clip; the next one in the sequence plays.")]
+    [SerializeField] bool allowSkip = true;
+    [SerializeField] InputAction skipAction = new InputAction("Skip", InputActionType.Button);
 
     public AudioClip RoomIntroClip => roomIntroClip;
     public bool IsGameIntroPlaying { get; private set; }
@@ -29,6 +34,37 @@ public class MuseumNarrator : MonoBehaviour
         source.playOnAwake = false;
         source.spatialBlend = 0f; // 2D: a voice, not a sound in the room
         source.volume = volume;
+    }
+
+    void OnEnable()
+    {
+        if (skipAction.bindings.Count == 0)
+        {
+            skipAction.AddBinding("<XRController>{RightHand}/primaryButton");
+            skipAction.AddBinding("<Keyboard>/space");
+        }
+        skipAction.performed += OnSkip;
+        skipAction.Enable();
+    }
+
+    void OnDisable()
+    {
+        skipAction.performed -= OnSkip;
+        skipAction.Disable();
+    }
+
+    void OnSkip(InputAction.CallbackContext _)
+    {
+        if (allowSkip) SkipCurrentClip();
+    }
+
+    // Ends the clip that is playing now. The sequence continues with its next clip; skipping the
+    // game intro ends it and unlocks movement.
+    [ContextMenu("Skip Current Clip")]
+    public void SkipCurrentClip()
+    {
+        if (source != null && source.isPlaying)
+            source.Stop();
     }
 
     void Start()

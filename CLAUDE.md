@@ -83,3 +83,11 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   (ignored by the setup menu).
 - 2026-11-04: Struensee axe (`struensee_axe_remesh.glb`) added to Place Artifact Models; all 5 rooms now have models.
   **MED5 > Place Struensee Axe Only** places it without touching the other rooms (full menu resets every model's transform).
+- 2026-11-05: Fell through the map after the intro: re-saving `MED5_Map_Objects.blend` reimported it and wiped the
+  MeshColliders the Move Museum menu had added (gravity only starts once the intro re-enables locomotion). Fixed with
+  **Generate Colliders** on in the .blend import settings, so re-exports keep them.
+- 2026-11-05: Playtest skip: `MuseumNarrator.skipAction` (right A / keyboard Space, `allowSkip` toggle) stops the current
+  narration clip; the sequence moves on, and skipping the game intro unlocks movement.
+- 2026-11-05: Jump removed (`GuidedNavigation` keeps every JumpProvider disabled). Guided mode also locks the rig's
+  sideways position (`lockedRigX`): collisions (e.g. walking into an artifact) can no longer slide the player sideways;
+  only the lane clamp and Recenter change it. Turn/teleport are re-disabled each frame (narrator restores providers).
