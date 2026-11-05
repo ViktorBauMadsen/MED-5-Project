@@ -17,6 +17,8 @@ public class MuseumNarrator : MonoBehaviour
     [Tooltip("Player can't move (only look around) while the game introduction plays.")]
     [SerializeField] bool lockMovementDuringIntro = true;
     [SerializeField, Range(0f, 1f)] float volume = 1f;
+    [Tooltip("All voice clips (narration + artifact descriptions) are leveled to this average loudness, so recordings made at different volumes sound the same. 0.1 ≈ -20 dB.")]
+    [SerializeField, Range(0.02f, 0.3f)] float targetLoudness = 0.1f;
     [Header("Playtesting")]
     [Tooltip("Skip button (right controller A / keyboard Space) stops the current clip; the next one in the sequence plays.")]
     [SerializeField] bool allowSkip = true;
@@ -34,6 +36,9 @@ public class MuseumNarrator : MonoBehaviour
         source.playOnAwake = false;
         source.spatialBlend = 0f; // 2D: a voice, not a sound in the room
         source.volume = volume;
+        AudioLevel.TargetRms = targetLoudness;
+        AudioLevel.Leveled(gameIntroClip);
+        AudioLevel.Leveled(roomIntroClip);
     }
 
     void OnEnable()
@@ -115,7 +120,7 @@ public class MuseumNarrator : MonoBehaviour
         foreach (var clip in clips)
         {
             if (clip == null) continue;
-            source.clip = clip;
+            source.clip = AudioLevel.Leveled(clip);
             source.Play();
             while (source.isPlaying)
                 yield return null;

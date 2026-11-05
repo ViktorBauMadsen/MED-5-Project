@@ -150,6 +150,10 @@ public class ArtifactRoom : MonoBehaviour
     {
         if (IsActive || IsSolved)
             return;
+        // Level this room's voice clips now, so it doesn't cause a hitch when they first play.
+        AudioLevel.Leveled(artifactIntroClip);
+        AudioLevel.Leveled(realClip);
+        AudioLevel.Leveled(fakeClip);
         IsActive = true;
         StartCoroutine(BeaconLoop());
         onActivated.Invoke();
@@ -315,7 +319,7 @@ public class ArtifactRoom : MonoBehaviour
         var voice = grabbed == artifactA ? voiceA : voiceB;
         if (voice == null)
             return;
-        voice.clip = grabbed == correct ? realClip : fakeClip;
+        voice.clip = AudioLevel.Leveled(grabbed == correct ? realClip : fakeClip);
         voice.volume = artifactVoiceVolume;
         if (voice.clip != null)
             voice.Play(); // always from the start

@@ -91,3 +91,11 @@ Designed first and foremost for **blind / visually impaired players**, but also 
 - 2026-11-05: Jump removed (`GuidedNavigation` keeps every JumpProvider disabled). Guided mode also locks the rig's
   sideways position (`lockedRigX`): collisions (e.g. walking into an artifact) can no longer slide the player sideways;
   only the lane clamp and Recenter change it. Turn/teleport are re-disabled each frame (narrator restores providers).
+- 2026-11-05: Map rearranged: no start room any more. Move Museum To New Area now maps Area_1..5 = Room_1..5,
+  Area_6 = empty final room, switches Room_0_Start off; player starts in Area_1 (Room_1). Finds the map by name prefix
+  (e.g. "MED5_Map_Objects (1)") and moves it out of Museum if it was parented there.
+- 2026-11-05: **MED5 > Match Doors To Room_1** copies Room_1's hand-sized door (and Wall_Front scale) to Room_2..5;
+  Room_5 (Struensee) had no doorway, so it gets a copy of Room_1's Wall_Front + Door, assigned as its ArtifactRoom.door.
+- 2026-11-05: Voice loudness leveling: `AudioLevel.Leveled(clip)` makes a cached copy scaled to the same RMS
+  (`MuseumNarrator.targetLoudness`, default 0.1) with a soft limiter. Used for narrator clips + artifact Korrekt/Falsk
+  clips; rooms pre-level their clips in Activate(). Clips must stay Load Type = Decompress On Load.
