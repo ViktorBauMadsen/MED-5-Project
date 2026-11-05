@@ -146,9 +146,7 @@ public static class ArtifactModelPlacer
         if (box == null)
             box = Undo.AddComponent<BoxCollider>(orb.gameObject);
         Undo.RecordObject(box, "Place Artifact Model");
-        box.center = orb.InverseTransformPoint(b.center);
-        var ls = orb.lossyScale;
-        box.size = new Vector3(b.size.x / ls.x, b.size.y / ls.y, b.size.z / ls.z);
+        FitBox(box, model);
 
         // Let the interactable pick up the new collider automatically.
         var iso = new SerializedObject(real);
@@ -158,6 +156,64 @@ public static class ArtifactModelPlacer
             colliders.ClearArray();
             iso.ApplyModifiedProperties();
         }
+    }
+
+    // MED5 > Fit Artifact Colliders: re-fits every artifact's box tightly around its model. Run it after
+    // rotating/scaling an artifact or its model; a loose box makes hover (touch click + haptic) start too
+    // early or never re-trigger.
+    [MenuItem("MED5/Fit Artifact Colliders")]
+    static void FitAllColliders()
+    {
+        var log = new System.Text.StringBuilder();
+        foreach (var room in Object.FindObjectsByType<ArtifactRoom>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            var so = new SerializedObject(room);
+            foreach (var field in new[] { "artifactA", "artifactB" })
+            {
+                var artifact = so.FindProperty(field)?.objectReferenceValue as Component;
+                if (artifact == null) continue;
+                var box = artifact.GetComponent<BoxCollider>();
+                var model = artifact.GetComponentsInChildren<Renderer>(true)
+                    .Select(r => r.transform).FirstOrDefault(t => t != artifact.transform);
+                if (box == null || model == null) continue;
+                // The model root is the orb's direct child holding the renderers.
+                while (model.parent != artifact.transform) model = model.parent;
+                Undo.RecordObject(box, "Fit Artifact Colliders");
+                var before = Vector3.Scale(box.size, artifact.transform.lossyScale);
+                FitBox(box, model);
+                var after = Vector3.Scale(box.size, artifact.transform.lossyScale);
+                log.AppendLine($"{artifact.name}: {before:F2} m -> {after:F2} m");
+            }
+        }
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        Debug.Log("Fit Artifact Colliders:\n" + log);
+    }
+
+    // Box in the orb's own (rotated, scaled) space around every mesh of the model, so it stays tight
+    // whatever rotation the orb or model has.
+    static void FitBox(BoxCollider box, Transform model)
+    {
+        var orb = box.transform;
+        bool any = false;
+        var b = new Bounds();
+        foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+        {
+            Bounds local;
+            if (r is SkinnedMeshRenderer smr) local = smr.localBounds;
+            else if (r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null) local = mf.sharedMesh.bounds;
+            else continue;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = local.center + Vector3.Scale(local.extents,
+                    new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                var p = orb.InverseTransformPoint(r.transform.TransformPoint(corner));
+                if (!any) { b = new Bounds(p, Vector3.zero); any = true; }
+                else b.Encapsulate(p);
+            }
+        }
+        if (!any) return;
+        box.center = b.center;
+        box.size = b.size;
     }
 
     static Bounds WorldBounds(Transform t)
