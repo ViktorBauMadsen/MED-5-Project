@@ -2978,7 +2978,7 @@ MonoBehaviour:
   guidedMode: 1
   laneHalfWidth: 0.4
   laneGizmoZRange: {x: -6.115258, y: 73.2463}
-  grabRadius: 0.3
+  grabRadius: 0.5
   recenterOnStart: 1
   alignFacingOnRecenter: 1
   bumpClip: {fileID: 0}

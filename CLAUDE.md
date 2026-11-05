@@ -101,3 +101,5 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   clips; rooms pre-level their clips in Activate(). Clips must stay Load Type = Decompress On Load.
 - 2026-11-05: Guided mode enlarges each hand's near grab sphere (`GuidedNavigation.grabRadius`, 0.3 m; XRI default 0.1)
   so artifacts can be picked up without leaning far; restored in free mode.
+- 2026-11-05: Grab radius raised to 0.5 m. `ArtifactRoom.hidePedestals` (default on) disables the Pedestal_* / Divider
+  renderers in Play mode; colliders stay so bumps still work.

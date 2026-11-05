@@ -27,6 +27,8 @@ public class ArtifactRoom : MonoBehaviour
     [SerializeField] GameObject display;
     [Tooltip("Seconds after the correct choice before the display disappears.")]
     [SerializeField, Min(0f)] float hideDisplayDelay = 0.5f;
+    [Tooltip("Hide the pedestal meshes in Play mode (colliders stay, so the player still bumps into them).")]
+    [SerializeField] bool hidePedestals = true;
     [Tooltip("This room becomes active when the previous room is solved. Leave empty for the first artifact room (active from the start).")]
     [SerializeField] ArtifactRoom previousRoom;
 
@@ -95,6 +97,11 @@ public class ArtifactRoom : MonoBehaviour
 
     void Awake()
     {
+        if (hidePedestals && display != null)
+            foreach (var r in display.GetComponentsInChildren<Renderer>(true))
+                if (r.name.StartsWith("Pedestal") || r.name.StartsWith("Divider"))
+                    r.enabled = false;
+
         if (artifactA != null) homeA = new Pose(artifactA.transform.localPosition, artifactA.transform.localRotation);
         if (artifactB != null) homeB = new Pose(artifactB.transform.localPosition, artifactB.transform.localRotation);
         voiceA = CreateVoiceSource(artifactA);

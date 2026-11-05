@@ -30,7 +30,7 @@ public class GuidedNavigation : MonoBehaviour
     [SerializeField] Vector2 laneGizmoZRange = new Vector2(-4f, 44f);
 
     [Tooltip("Radius (m) of each hand's grab sphere in guided mode, so artifacts can be picked up without reaching far. XRI default is 0.1.")]
-    [SerializeField] float grabRadius = 0.3f;
+    [SerializeField] float grabRadius = 0.5f;
 
     [Header("Recentering")]
     [Tooltip("When tracking starts (and when the headset's own recenter is used), move the rig so the player's head is on the path.")]
