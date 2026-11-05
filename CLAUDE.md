@@ -99,3 +99,5 @@ Designed first and foremost for **blind / visually impaired players**, but also 
 - 2026-11-05: Voice loudness leveling: `AudioLevel.Leveled(clip)` makes a cached copy scaled to the same RMS
   (`MuseumNarrator.targetLoudness`, default 0.1) with a soft limiter. Used for narrator clips + artifact Korrekt/Falsk
   clips; rooms pre-level their clips in Activate(). Clips must stay Load Type = Decompress On Load.
+- 2026-11-05: Guided mode enlarges each hand's near grab sphere (`GuidedNavigation.grabRadius`, 0.3 m; XRI default 0.1)
+  so artifacts can be picked up without leaning far; restored in free mode.

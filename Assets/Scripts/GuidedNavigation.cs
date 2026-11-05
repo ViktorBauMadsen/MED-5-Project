@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
@@ -27,6 +28,9 @@ public class GuidedNavigation : MonoBehaviour
     [SerializeField] float laneHalfWidth = 0.4f;
     [Tooltip("Local Z range of the lane, only used to draw it in the Scene view.")]
     [SerializeField] Vector2 laneGizmoZRange = new Vector2(-4f, 44f);
+
+    [Tooltip("Radius (m) of each hand's grab sphere in guided mode, so artifacts can be picked up without reaching far. XRI default is 0.1.")]
+    [SerializeField] float grabRadius = 0.3f;
 
     [Header("Recentering")]
     [Tooltip("When tracking starts (and when the headset's own recenter is used), move the rig so the player's head is on the path.")]
@@ -60,6 +64,7 @@ public class GuidedNavigation : MonoBehaviour
     readonly List<XRInputSubsystem> inputSubsystems = new List<XRInputSubsystem>();
 
     // Free-mode settings, captured once and restored when guided mode is switched off.
+    readonly Dictionary<SphereInteractionCaster, float> freeGrabRadii = new Dictionary<SphereInteractionCaster, float>();
     readonly Dictionary<Behaviour, bool> freeEnabledStates = new Dictionary<Behaviour, bool>();
     Transform freeHeadTransform;
     Transform freeForwardSource;
@@ -218,7 +223,14 @@ public class GuidedNavigation : MonoBehaviour
         }
 
         foreach (var interactor in nearFarInteractors)
+        {
             interactor.enableFarCasting = false;
+            if (interactor.nearInteractionCaster is SphereInteractionCaster sphere)
+            {
+                freeGrabRadii[sphere] = sphere.castRadius;
+                sphere.castRadius = grabRadius;
+            }
+        }
 
         lockedRigX = RigX();
     }
@@ -245,6 +257,9 @@ public class GuidedNavigation : MonoBehaviour
 
         foreach (var interactor in nearFarInteractors)
             interactor.enableFarCasting = true;
+        foreach (var pair in freeGrabRadii)
+            if (pair.Key != null)
+                pair.Key.castRadius = pair.Value;
     }
 
     // Runs after locomotion has moved the rig this frame.
