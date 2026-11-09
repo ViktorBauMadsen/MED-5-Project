@@ -14,10 +14,12 @@ Designed first and foremost for **blind / visually impaired players**, but also 
 
 ## Design principles
 - Never rely on visuals alone: every interaction/state change needs an audio and/or haptic equivalent.
-- Locomotion must be usable without seeing a target (so continuous move + snap turn is the primary scheme;
-  teleport is optional / sighted-only).
+- Locomotion must be usable without seeing a target. Since the 2026-11-09 supervisor feedback the primary scheme is
+  teleporting between FIXED stops (stick forward/back), not free (aimed) teleport; continuous walking is the fallback.
+- Controls must stay minimal: one main button (trigger OR grip, either hand) + stick forward/back. A = skip narration
+  (playtest only).
 - Navigation design ("guided mode", for blind players): one straight path (Museum root's local Z, x = 0) runs through
-  every doorway; stick-forward always = path-forward, no strafe/turn/teleport, head clamped to a lane around the path,
+  every doorway; stick-forward always = path-forward, no strafe/turn/free teleport, head clamped to a lane around the path,
   thud + haptic on bumps. The two artifacts stand side by side ACROSS the path (A left, B right) and block it, so the
   player always ends up right in front of them; they emit spatial hum pulses while their room is active. Selection is
   touch-only (far ray off). Correct choice hides the display + opens the door. A voice narrator is planned on top.
@@ -103,3 +105,28 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   so artifacts can be picked up without leaning far; restored in free mode.
 - 2026-11-05: Grab radius raised to 0.5 m. `ArtifactRoom.hidePedestals` (default on) disables the Pedestal_* / Divider
   renderers in Play mode; colliders stay so bumps still work.
+- 2026-11-09: Supervisor feedback implemented (scripts only; run **MED5 > Set Up Controls + Tutorial** and save the scene):
+  - `MuseumControls` (Museum root; auto-added at runtime if missing): main button = trigger OR grip per hand (+ Q/E/Enter
+    on keyboard), stick actions (+ W/S, arrows), reach detection (hand's XRI near-caster sphere = `grabRadius`, distance to
+    artifact colliders, hysteresis), and ALL haptic patterns (reach, pick up, press, correct = 3 pulses, wrong = 1 soft,
+    teleport). `artifactControls`: **OneButton** (default: reach = click + buzz + that artifact's description, which waits
+    for the narrator; main button = choose; XRI grabbing blocked by a select filter) or **GripToHoldTriggerToChoose** (old).
+  - `GuidedNavigation.locomotion`: **TeleportStops** (default) or WalkAlongPath. Stops = start, one per room
+    (`standDistance` 0.3 m in front of the pedestals, or `ArtifactRoom.teleportStop`), final room (`finalStop`, else one
+    room-spacing after Room_5). Forward only once the current room is solved (else thud). Whoosh + haptic, faces forward,
+    floor raycast. Console warns if an artifact is out of reach from its stop. `Teleported` event, `TeleportBlocked` flag.
+  - Choosing: tick + buzz ("registered"), `resultDelay` 0.2 s, then correct (chime from door, 3 pulses, optional
+    `encouragementClip`) or wrong (gentle tone, soft pulse, optional `tryAgainClip`, `wrongChoiceCooldown`).
+  - Audio: narrator `IsSpeaking`/`SpeechStarted`; artifact voices stop when the narrator starts; beacons + optional room
+    `ambienceClip` fade in/out and duck to `duckWhileTalking` while anyone talks. Voices are 3D with log rolloff.
+  - Optional info: `ArtifactRoom.extendedInfoClip` (+ `extendedInfoOfferClip`): offered after solving; main button = play,
+    teleport / walking on = skip. Empty until recorded.
+  - `ControllerTutorial` (Museum root): after the game intro, a humming practice orb in front of the player: reach it,
+    press, then (TeleportStops) stick forward. Room intros wait (`MuseumNarrator.HoldRoomIntros`). Prompt clips are empty
+    until recorded. NOTE: "Introduktion til spil" / "Room intro" may still describe the old grip/trigger/walk controls.
+- 2026-11-09: Team decision: artifacts are found by HAPTICS instead of sound. `MuseumControls.Guide()` = proximity
+  "Geiger counter": within `guideRange` (0.5 m) outside a hand's reach sphere the controller ticks, slow + soft far away,
+  fast + strong close by (`guideSlow/FastInterval`, `guideMin/MaxAmplitude`); silent once in reach (reach buzz takes
+  over), while other haptic patterns play, and while the narrator talks (`pauseGuideWhileNarrating`). Used by
+  ArtifactRoom (nearest artifact) and the tutorial practice orb. Hum beacons now off by default
+  (`ArtifactRoom.soundBeacons`, `ControllerTutorial.humSound`).

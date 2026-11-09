@@ -6,19 +6,24 @@ public static class PlaceholderAudio
 {
     const int SampleRate = 44100;
 
-    static AudioClip correct, wrong, hum, thud, touch;
+    static AudioClip correct, wrong, hum, thud, touch, press, whoosh;
 
     // Clips made at runtime are destroyed when Play mode ends, but with domain reload disabled
     // (Enter Play Mode Options) these static fields survive into the next session. `== null` uses Unity's
     // destroyed-object check (unlike `??=`), so a stale clip gets regenerated instead of reused.
-    public static AudioClip Correct => correct == null ? correct = Tones("Correct", new[] { 660f, 880f }, 0.15f) : correct;
-    public static AudioClip Wrong => wrong == null ? wrong = Tones("Wrong", new[] { 220f, 165f }, 0.2f) : wrong;
+    // Correct: bright rising arpeggio (C-E-G-C). Wrong: two soft, gently falling notes, a "not quite" rather than an error buzzer.
+    public static AudioClip Correct => correct == null ? correct = Tones("Correct", new[] { 523f, 659f, 784f, 1047f }, 0.12f) : correct;
+    public static AudioClip Wrong => wrong == null ? wrong = Tones("Wrong", new[] { 392f, 330f }, 0.25f, 0.3f) : wrong;
+    // Short soft tick: "your button press was registered".
+    public static AudioClip Press => press == null ? press = Decaying("Press", 1046f, 0.06f, 60f, 0f) : press;
+    // Soft noise swell for teleporting.
+    public static AudioClip Whoosh => whoosh == null ? whoosh = NoiseSwell("Whoosh", 0.35f) : whoosh;
     public static AudioClip Hum => hum == null ? hum = HumPulse("Hum", 110f, 0.8f) : hum;
     public static AudioClip Thud => thud == null ? thud = Decaying("Thud", 70f, 0.25f, 18f, 0.5f) : thud;
     public static AudioClip Touch => touch == null ? touch = Decaying("Touch", 1568f, 0.08f, 40f, 0f) : touch;
 
     // Sequence of sine notes, each fading out to avoid clicks.
-    static AudioClip Tones(string name, float[] frequencies, float noteLength)
+    static AudioClip Tones(string name, float[] frequencies, float noteLength, float gain = 0.5f)
     {
         int noteSamples = (int)(SampleRate * noteLength);
         var data = new float[noteSamples * frequencies.Length];
@@ -28,7 +33,8 @@ public static class PlaceholderAudio
             {
                 float t = (float)i / SampleRate;
                 float fadeOut = 1f - (float)i / noteSamples;
-                data[n * noteSamples + i] = Mathf.Sin(2f * Mathf.PI * frequencies[n] * t) * fadeOut * 0.5f;
+                float fadeIn = Mathf.Min(1f, i / (SampleRate * 0.005f)); // 5 ms, avoids clicks
+                data[n * noteSamples + i] = Mathf.Sin(2f * Mathf.PI * frequencies[n] * t) * fadeIn * fadeOut * gain;
             }
         }
         return Create(name, data);
@@ -66,6 +72,22 @@ public static class PlaceholderAudio
             float tone = Mathf.Sin(2f * Mathf.PI * frequency * t);
             float hiss = (float)(rng.NextDouble() * 2.0 - 1.0);
             data[i] = Mathf.Lerp(tone, hiss, noise) * Mathf.Exp(-decay * t) * 0.6f;
+        }
+        return Create(name, data);
+    }
+
+    // Filtered noise that swells in and out (a "whoosh").
+    static AudioClip NoiseSwell(string name, float length)
+    {
+        var rng = new System.Random(name.GetHashCode());
+        var data = new float[(int)(SampleRate * length)];
+        float smooth = 0f;
+        for (int i = 0; i < data.Length; i++)
+        {
+            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+            smooth += (noise - smooth) * 0.08f; // simple low-pass: softer, less hissy
+            float envelope = Mathf.Sin(Mathf.PI * i / data.Length);
+            data[i] = smooth * envelope * 1.5f;
         }
         return Create(name, data);
     }

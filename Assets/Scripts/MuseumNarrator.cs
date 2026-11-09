@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -26,6 +27,12 @@ public class MuseumNarrator : MonoBehaviour
 
     public AudioClip RoomIntroClip => roomIntroClip;
     public bool IsGameIntroPlaying { get; private set; }
+    // True while any narration is playing (or a sequence is between clips).
+    public bool IsSpeaking => sequence != null || (source != null && source.isPlaying);
+    // Fired when the narrator starts talking, so artifact voices can stop (no two voices at once).
+    public event Action SpeechStarted;
+    // Set while something (e.g. the controller tutorial) must finish before room intros may start.
+    public bool HoldRoomIntros { get; set; }
 
     AudioSource source;
     Coroutine sequence;
@@ -98,7 +105,7 @@ public class MuseumNarrator : MonoBehaviour
     static List<Behaviour> LockMovement()
     {
         var locked = new List<Behaviour>();
-        foreach (var provider in FindObjectsByType<LocomotionProvider>(FindObjectsSortMode.None))
+        foreach (var provider in FindObjectsByType<LocomotionProvider>())
         {
             if (!provider.enabled) continue;
             provider.enabled = false;
@@ -112,11 +119,15 @@ public class MuseumNarrator : MonoBehaviour
     {
         Stop();
         sequence = StartCoroutine(Sequence(clips));
+        SpeechStarted?.Invoke();
         return sequence;
     }
 
     IEnumerator Sequence(AudioClip[] clips)
     {
+        // Always yield once first: if every clip is null the coroutine would otherwise finish before
+        // PlaySequence stores it, leaving `sequence` set forever (IsSpeaking stuck at true).
+        yield return null;
         foreach (var clip in clips)
         {
             if (clip == null) continue;
@@ -126,6 +137,19 @@ public class MuseumNarrator : MonoBehaviour
                 yield return null;
         }
         sequence = null;
+    }
+
+    // Plays the clips after whatever the narrator is saying now (instead of interrupting it).
+    public void PlayAfterCurrent(params AudioClip[] clips)
+    {
+        StartCoroutine(AfterCurrent(clips));
+    }
+
+    IEnumerator AfterCurrent(AudioClip[] clips)
+    {
+        while (IsSpeaking)
+            yield return null;
+        PlaySequence(clips);
     }
 
     // Stops the room / artifact intros (the game intro can't be skipped this way).

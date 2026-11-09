@@ -1,16 +1,22 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.XR.Interaction.Toolkit;
-using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
+using UnityEngine.XR.Interaction.Toolkit.Filtering;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
-// One artifact room: two candidate artifacts (one real, one fake). Choosing the real one (trigger while holding it)
-// solves the room, hides the display (pedestals blocking the path) and removes the door to the next room. Every outcome gives audio + haptic
+// One artifact room: two candidate artifacts (one real, one fake). Choosing the real one solves the room, hides the
+// display (pedestals blocking the path) and removes the door to the next room. Every outcome gives audio + haptic
 // feedback so the choice works without vision.
 // While the room is active (previous room solved, this one not yet), both artifacts emit a repeating
 // spatial hum pulse so blind players can hear where they are: A, then B shortly after, then a pause.
 // B plays at a different pitch than A, so the two are heard as separate objects.
+//
+// Controls (MuseumControls.artifactControls):
+// - OneButton (default): a hand coming within reach of an artifact = click + buzz, and that artifact's real/fake
+//   description plays from it (after any narration that is playing). Trigger or grip = choose it.
+// - GripToHoldTriggerToChoose: hold grip = pick up + description, release = snaps back, trigger while holding = choose.
 public class ArtifactRoom : MonoBehaviour
 {
     public enum Choice { A, B, Random }
@@ -31,23 +37,37 @@ public class ArtifactRoom : MonoBehaviour
     [SerializeField] bool hidePedestals = true;
     [Tooltip("This room becomes active when the previous room is solved. Leave empty for the first artifact room (active from the start).")]
     [SerializeField] ArtifactRoom previousRoom;
+    [Tooltip("Optional: where the player stands in this room when teleporting (only x/z are used). " +
+             "Empty = automatically just in front of the pedestals.")]
+    [SerializeField] Transform teleportStop;
 
     [Header("Narration")]
     [Tooltip("The artifact's intro (e.g. \"Uroksen Intro\"). Plays when the player enters the room, followed by the narrator's Room intro.")]
     [SerializeField] AudioClip artifactIntroClip;
-    [Tooltip("Plays while the player holds the REAL artifact (\"... Korrekt\").")]
+    [Tooltip("Description of the REAL artifact (\"... Korrekt\"), played from the artifact.")]
     [SerializeField] AudioClip realClip;
-    [Tooltip("Plays while the player holds the FAKE artifact (\"... Falsk\").")]
+    [Tooltip("Description of the FAKE artifact (\"... Falsk\"), played from the artifact.")]
     [SerializeField] AudioClip fakeClip;
     [Tooltip("The intros start when the player's head passes this local Z (room space; the room's center is 0).")]
     [SerializeField] float entryLocalZ = -4f;
     [SerializeField, Range(0f, 1f)] float artifactVoiceVolume = 1f;
 
+    [Header("Optional extra information (not recorded yet)")]
+    [Tooltip("Longer, optional story about the artifact. Offered after the room is solved: press the main button to hear it, " +
+             "or just move on to skip it. Leave empty to offer nothing.")]
+    [SerializeField] AudioClip extendedInfoClip;
+    [Tooltip("Short prompt played when the extra information is offered (e.g. \"Tryk på knappen hvis du vil høre mere\").")]
+    [SerializeField] AudioClip extendedInfoOfferClip;
+    [Tooltip("Seconds the offer stays open after the narrator has finished talking.")]
+    [SerializeField, Min(0f)] float extendedInfoWindow = 15f;
+
     [Header("Testing")]
     [Tooltip("Tint the real artifact green and the fake one red (grey while Random is unresolved). Turn off for real models.")]
     [SerializeField] bool showRealFakeColors = true;
 
-    [Header("Audio beacons")]
+    [Header("Audio beacons (off: the controller's proximity buzz guides the hands instead, see MuseumControls)")]
+    [Tooltip("Emit a hum pulse from each artifact while the room is active.")]
+    [SerializeField] bool soundBeacons = false;
     [Tooltip("Sound pulse repeatedly emitted from each artifact while the room is active. A placeholder hum is used if empty.")]
     [SerializeField] AudioClip beaconClip;
     [Tooltip("Seconds of silence after both pulses have finished, before the next round.")]
@@ -64,19 +84,36 @@ public class ArtifactRoom : MonoBehaviour
     [Tooltip("Distance (m) beyond which the beacon is silent.")]
     [SerializeField] float beaconMaxDistance = 20f;
 
-    [Header("Feedback")]
-    [Tooltip("Played from the door's position, so the player hears where the way forward is. A placeholder tone is used if empty.")]
+    [Header("Room ambience (optional)")]
+    [Tooltip("Looping background sound for this artifact's room (e.g. wind / sea / fire). Plays from the display while the player " +
+             "is in the room. Empty = none.")]
+    [SerializeField] AudioClip ambienceClip;
+    [SerializeField, Range(0f, 1f)] float ambienceVolume = 0.3f;
+    [Tooltip("The ambience plays while the player's head is within this distance (m) of the room's center along the path.")]
+    [SerializeField, Min(0f)] float roomHalfLength = 6f;
+
+    [Header("Ducking + fades")]
+    [Tooltip("Beacons and ambience are turned down to this fraction while someone is talking (narrator or artifact).")]
+    [SerializeField, Range(0f, 1f)] float duckWhileTalking = 0.3f;
+    [Tooltip("Seconds for beacons / ambience to fade in or out (also when ducking).")]
+    [SerializeField, Min(0.01f)] float fadeTime = 0.6f;
+
+    [Header("Answer feedback")]
+    [Tooltip("Played from the door's position, so the player hears where the way forward is. A placeholder chime is used if empty.")]
     [SerializeField] AudioClip correctClip;
-    [Tooltip("Played from the chosen artifact. A placeholder tone is used if empty.")]
+    [Tooltip("Played from the chosen artifact; gentle, not punishing. A placeholder tone is used if empty.")]
     [SerializeField] AudioClip wrongClip;
-    [Tooltip("Played from an artifact when a hand touches (hovers) it. A placeholder click is used if empty.")]
-    [SerializeField] AudioClip touchClip;
-    [SerializeField] float correctHapticAmplitude = 0.8f;
-    [SerializeField] float correctHapticDuration = 0.5f;
-    [SerializeField] float wrongHapticAmplitude = 0.3f;
-    [SerializeField] float wrongHapticDuration = 0.1f;
-    [SerializeField] float touchHapticAmplitude = 0.25f;
-    [SerializeField] float touchHapticDuration = 0.05f;
+    [SerializeField, Range(0f, 1f)] float wrongVolume = 0.6f;
+    [Tooltip("Short tick played the moment a choice is registered (before the result). A placeholder tick is used if empty.")]
+    [SerializeField] AudioClip choiceRegisteredClip;
+    [Tooltip("Seconds between \"choice registered\" and the result, so the two are heard separately.")]
+    [SerializeField, Min(0f)] float resultDelay = 0.2f;
+    [Tooltip("Optional short encouraging voice line after a correct choice (e.g. \"Godt gået!\"). Not recorded yet.")]
+    [SerializeField] AudioClip encouragementClip;
+    [Tooltip("Optional short, friendly voice line after a wrong choice (e.g. \"Ikke helt, prøv den anden\"). Not recorded yet.")]
+    [SerializeField] AudioClip tryAgainClip;
+    [Tooltip("Seconds after a wrong choice before another choice is accepted (prevents double presses).")]
+    [SerializeField, Min(0f)] float wrongChoiceCooldown = 1f;
 
     public UnityEvent onActivated;
     public UnityEvent onSolved;
@@ -90,10 +127,24 @@ public class ArtifactRoom : MonoBehaviour
     AudioSource beaconB;
     AudioSource voiceA;
     AudioSource voiceB;
+    AudioSource ambience;
     Pose homeA;
     Pose homeB;
     MuseumNarrator narrator;
+    MuseumControls controls;
+    GuidedNavigation navigation;
     bool introPlayed;
+
+    readonly int[] reach = { -1, -1 }; // per hand: 0 = A, 1 = B, -1 = nothing in reach
+    XRBaseInteractable describing;     // artifact whose description should play next (OneButton)
+    bool descriptionPending;
+    bool choosing;
+    float nextChoiceTime;
+    bool offerOpen;
+    float offerExpires = -1f;
+    float duck = 1f, beaconFade, ambienceFade;
+    readonly XRSelectFilterDelegate noGrabbing = new XRSelectFilterDelegate((_, _) => false);
+    bool grabBlocked;
 
     void Awake()
     {
@@ -115,16 +166,23 @@ public class ArtifactRoom : MonoBehaviour
 
         if (correctClip == null) correctClip = PlaceholderAudio.Correct;
         if (wrongClip == null) wrongClip = PlaceholderAudio.Wrong;
-        if (touchClip == null) touchClip = PlaceholderAudio.Touch;
+        if (choiceRegisteredClip == null) choiceRegisteredClip = PlaceholderAudio.Press;
         if (beaconClip == null) beaconClip = PlaceholderAudio.Hum;
 
         beaconA = CreateBeaconSource(artifactA, beaconPitchA);
         beaconB = CreateBeaconSource(artifactB, beaconPitchB);
+        ambience = CreateAmbienceSource();
     }
 
     void Start()
     {
         narrator = FindAnyObjectByType<MuseumNarrator>();
+        controls = MuseumControls.Get();
+        navigation = FindAnyObjectByType<GuidedNavigation>();
+        controls.MainPressed += OnMainPressed;
+        if (narrator != null) narrator.SpeechStarted += OnNarratorSpeaks;
+        if (navigation != null) navigation.Teleported += OnPlayerTeleported;
+        ApplyControlScheme();
 
         if (previousRoom == null)
             Activate();
@@ -136,15 +194,18 @@ public class ArtifactRoom : MonoBehaviour
     {
         if (previousRoom != null)
             previousRoom.onSolved.RemoveListener(Activate);
+        if (controls != null) controls.MainPressed -= OnMainPressed;
+        if (narrator != null) narrator.SpeechStarted -= OnNarratorSpeaks;
+        if (navigation != null) navigation.Teleported -= OnPlayerTeleported;
     }
 
     void OnValidate()
     {
         RefreshArtifactLabels(correctArtifact);
 
-        // Live tuning of the beacons in Play mode.
-        if (beaconA != null) { beaconA.pitch = beaconPitchA; beaconA.volume = beaconVolume; }
-        if (beaconB != null) { beaconB.pitch = beaconPitchB; beaconB.volume = beaconVolume; }
+        // Live tuning of the beacons in Play mode (volume is set every frame in UpdateBackgroundAudio).
+        if (beaconA != null) beaconA.pitch = beaconPitchA;
+        if (beaconB != null) beaconB.pitch = beaconPitchB;
     }
 
     public void SetArtifactName(string newName)
@@ -166,12 +227,50 @@ public class ArtifactRoom : MonoBehaviour
         onActivated.Invoke();
     }
 
+    // Where the player should stand in this room when teleporting (world space; y = the room's floor level).
+    // The teleport stop if set, otherwise `standDistance` in front of the pedestals' front edge, on the path.
+    public Vector3 GetTeleportStop(float standDistance)
+    {
+        if (teleportStop != null)
+            return teleportStop.position;
+
+        float frontZ = float.PositiveInfinity;
+        if (display != null)
+        {
+            foreach (var box in display.GetComponentsInChildren<BoxCollider>(true))
+            {
+                if (!box.name.StartsWith("Pedestal") && !box.name.StartsWith("Divider")) continue;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = box.center + Vector3.Scale(box.size * 0.5f,
+                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    frontZ = Mathf.Min(frontZ, transform.InverseTransformPoint(box.transform.TransformPoint(corner)).z);
+                }
+            }
+            if (float.IsPositiveInfinity(frontZ))
+                frontZ = transform.InverseTransformPoint(display.transform.position).z - 1f;
+        }
+        else
+        {
+            frontZ = 0f;
+        }
+        return transform.TransformPoint(new Vector3(0f, 0f, frontZ - standDistance));
+    }
+
+    // Colliders of both artifacts (for checking they can be reached from the teleport stop).
+    public IEnumerable<(string name, IList<Collider> colliders)> Artifacts()
+    {
+        if (artifactA != null) yield return (artifactA.name, artifactA.colliders);
+        if (artifactB != null) yield return (artifactB.name, artifactB.colliders);
+    }
+
     // Round: A pulses, B pulses beaconOffsetB later, then silence for beaconPulseGap after both finish.
     // Values are read every round so they can be tuned live in Play mode.
     IEnumerator BeaconLoop()
     {
         while (IsActive)
         {
+            if (!soundBeacons) { yield return null; continue; } // can be switched on live in Play mode
             if (beaconA != null) beaconA.Play();
             yield return new WaitForSeconds(beaconOffsetB);
             if (!IsActive) yield break;
@@ -189,16 +288,22 @@ public class ArtifactRoom : MonoBehaviour
         display.SetActive(false);
     }
 
-    void StopBeacons()
-    {
-        if (beaconA != null) beaconA.Stop();
-        if (beaconB != null) beaconB.Stop();
-    }
-
-    // Artifact intro + Room intro, once, when the player walks into the active room.
     void Update()
     {
-        if (introPlayed || !IsActive || narrator == null || narrator.IsGameIntroPlaying)
+        if (controls != null && grabBlocked != (controls.ArtifactControls == MuseumControls.ArtifactControlScheme.OneButton))
+            ApplyControlScheme();
+
+        UpdateEntryIntro();
+        UpdateReach();
+        UpdatePendingDescription();
+        UpdateExtendedInfoOffer();
+        UpdateBackgroundAudio();
+    }
+
+    // Artifact intro + Room intro, once, when the player enters the active room.
+    void UpdateEntryIntro()
+    {
+        if (introPlayed || !IsActive || narrator == null || narrator.IsGameIntroPlaying || narrator.HoldRoomIntros)
             return;
         var cam = Camera.main;
         if (cam == null || transform.InverseTransformPoint(cam.transform.position).z < entryLocalZ)
@@ -207,15 +312,123 @@ public class ArtifactRoom : MonoBehaviour
         narrator.PlaySequence(artifactIntroClip, narrator.RoomIntroClip);
     }
 
-    // The real / fake description plays from the artifact itself while it's held.
+    // Tracks which artifact each hand is within reach of; a new one = click + buzz (+ its description in OneButton).
+    void UpdateReach()
+    {
+        if (controls == null)
+            return;
+        var targets = new IList<Collider>[]
+        {
+            artifactA != null ? artifactA.colliders : null,
+            artifactB != null ? artifactB.colliders : null,
+        };
+        for (int h = 0; h < 2; h++)
+        {
+            int now = IsActive ? controls.UpdateReach((Hand)h, targets, reach[h]) : -1;
+            // Not on an artifact yet: the controller ticks faster the closer it gets to the nearest one.
+            if (IsActive && now < 0)
+                controls.Guide((Hand)h, Mathf.Min(controls.DistanceTo((Hand)h, targets[0]), controls.DistanceTo((Hand)h, targets[1])));
+            if (now == reach[h])
+                continue;
+            reach[h] = now;
+            if (now < 0)
+                continue;
+            var artifact = now == 0 ? artifactA : artifactB;
+            controls.ReachFeedback((Hand)h, artifact.transform.position);
+            if (controls.ArtifactControls == MuseumControls.ArtifactControlScheme.OneButton)
+                RequestDescription(artifact);
+        }
+    }
+
+    void RequestDescription(XRBaseInteractable artifact)
+    {
+        if (describing == artifact && VoiceOf(artifact) != null && VoiceOf(artifact).isPlaying)
+            return; // already telling this one
+        describing = artifact;
+        descriptionPending = true;
+    }
+
+    // Descriptions wait for the narrator to finish (never talk over the story), and only start if a hand is
+    // still on that artifact by then.
+    void UpdatePendingDescription()
+    {
+        if (!descriptionPending || !IsActive)
+            return;
+        if (narrator != null && narrator.IsSpeaking)
+            return;
+        descriptionPending = false;
+        int index = describing == artifactA ? 0 : 1;
+        if (reach[0] == index || reach[1] == index)
+            PlayDescription(describing);
+    }
+
+    void PlayDescription(XRBaseInteractable artifact)
+    {
+        StopVoices();
+        var voice = VoiceOf(artifact);
+        if (voice == null)
+            return;
+        voice.clip = AudioLevel.Leveled(artifact == correct ? realClip : fakeClip);
+        voice.volume = artifactVoiceVolume;
+        if (voice.clip != null)
+            voice.Play(); // always from the start
+        describing = artifact;
+    }
+
+    AudioSource VoiceOf(XRBaseInteractable artifact) => artifact == artifactA ? voiceA : artifact == artifactB ? voiceB : null;
+
+    // Narrator and artifact voices never overlap: whoever starts last wins.
+    void OnNarratorSpeaks()
+    {
+        StopVoices();
+    }
+
+    bool IsAnyVoicePlaying() => (voiceA != null && voiceA.isPlaying) || (voiceB != null && voiceB.isPlaying);
+
+    // Beacons + ambience: fade in/out and duck while someone is talking.
+    void UpdateBackgroundAudio()
+    {
+        bool talking = IsAnyVoicePlaying() || (narrator != null && narrator.IsSpeaking);
+        float step = Time.deltaTime / fadeTime;
+        duck = Mathf.MoveTowards(duck, talking ? duckWhileTalking : 1f, step);
+        beaconFade = Mathf.MoveTowards(beaconFade, IsActive && soundBeacons ? 1f : 0f, step);
+
+        float beaconVol = beaconVolume * duck * beaconFade;
+        if (beaconA != null) beaconA.volume = beaconVol;
+        if (beaconB != null) beaconB.volume = beaconVol;
+        if (beaconFade <= 0f) StopBeacons();
+
+        if (ambience != null)
+        {
+            bool inRoom = false;
+            var cam = Camera.main;
+            if (cam != null && (IsActive || IsSolved))
+                inRoom = Mathf.Abs(transform.InverseTransformPoint(cam.transform.position).z) <= roomHalfLength;
+            ambienceFade = Mathf.MoveTowards(ambienceFade, inRoom ? 1f : 0f, step);
+            ambience.volume = ambienceVolume * duck * ambienceFade;
+            if (ambienceFade > 0f && !ambience.isPlaying) ambience.Play();
+            else if (ambienceFade <= 0f && ambience.isPlaying) ambience.Stop();
+        }
+    }
+
+    void StopBeacons()
+    {
+        if (beaconA != null && beaconA.isPlaying) beaconA.Stop();
+        if (beaconB != null && beaconB.isPlaying) beaconB.Stop();
+    }
+
     AudioSource CreateVoiceSource(XRBaseInteractable artifact)
     {
         if (artifact == null)
             return null;
         var source = artifact.gameObject.AddComponent<AudioSource>();
         source.playOnAwake = false;
-        source.spatialBlend = 1f;
-        source.minDistance = 1f;
+        source.spatialBlend = 1f;      // comes from the artifact itself
+        source.spatialize = true;
+        source.rolloffMode = AudioRolloffMode.Logarithmic;
+        source.minDistance = 1f;       // full volume within arm's reach
+        source.maxDistance = 15f;
+        source.dopplerLevel = 0f;
         source.volume = artifactVoiceVolume;
         return source;
     }
@@ -227,13 +440,31 @@ public class ArtifactRoom : MonoBehaviour
         var source = artifact.gameObject.AddComponent<AudioSource>();
         source.clip = beaconClip;
         source.pitch = pitch;
-        source.volume = beaconVolume;
+        source.volume = 0f; // faded in by UpdateBackgroundAudio
         source.playOnAwake = false;
         source.spatialBlend = 1f; // fully 3D
         source.spatialize = true; // uses an HRTF spatializer plugin if one is installed
         source.rolloffMode = AudioRolloffMode.Logarithmic;
         source.minDistance = beaconMinDistance;
         source.maxDistance = beaconMaxDistance;
+        source.dopplerLevel = 0f;
+        return source;
+    }
+
+    AudioSource CreateAmbienceSource()
+    {
+        if (ambienceClip == null)
+            return null;
+        var host = display != null ? display : gameObject;
+        var source = host.AddComponent<AudioSource>();
+        source.clip = ambienceClip;
+        source.loop = true;
+        source.volume = 0f;
+        source.playOnAwake = false;
+        source.spatialBlend = 0.7f; // mostly from the display, but still audible across the room
+        source.rolloffMode = AudioRolloffMode.Linear;
+        source.minDistance = 2f;
+        source.maxDistance = roomHalfLength * 2f;
         source.dopplerLevel = 0f;
         return source;
     }
@@ -278,20 +509,40 @@ public class ArtifactRoom : MonoBehaviour
         }
     }
 
-    // Interaction:
-    // - touch (hover) = click + tick haptic
-    // - grab (grip) = pick the artifact up; its real/fake description plays from the start
+    // OneButton: artifacts can't be grabbed (grip is a "choose" button like the trigger).
+    // Grip scheme: normal XRI grabbing.
+    void ApplyControlScheme()
+    {
+        bool block = controls != null && controls.ArtifactControls == MuseumControls.ArtifactControlScheme.OneButton;
+        foreach (var artifact in new[] { artifactA, artifactB })
+        {
+            if (artifact == null) continue;
+            if (block)
+            {
+                if (artifact.isSelected && artifact.interactionManager != null)
+                    artifact.interactionManager.CancelInteractableSelection((IXRSelectInteractable)artifact);
+                artifact.selectFilters.Add(noGrabbing);
+            }
+            else
+            {
+                artifact.selectFilters.Remove(noGrabbing);
+            }
+        }
+        grabBlocked = block;
+    }
+
+    // XRI events, used by the grip scheme:
+    // - grab (grip) = pick the artifact up; its description plays from the start
     // - release = the artifact snaps back onto its pedestal and its description stops
-    // - trigger while holding = choose this artifact as the real one
+    // - trigger while holding = choose this artifact
     void OnEnable()
     {
         foreach (var artifact in new[] { artifactA, artifactB })
         {
             if (artifact == null) continue;
-            artifact.hoverEntered.AddListener(OnArtifactTouched);
             artifact.selectEntered.AddListener(OnArtifactGrabbed);
             artifact.selectExited.AddListener(OnArtifactReleased);
-            artifact.activated.AddListener(OnArtifactChosen);
+            artifact.activated.AddListener(OnArtifactActivated);
         }
     }
 
@@ -300,44 +551,56 @@ public class ArtifactRoom : MonoBehaviour
         foreach (var artifact in new[] { artifactA, artifactB })
         {
             if (artifact == null) continue;
-            artifact.hoverEntered.RemoveListener(OnArtifactTouched);
             artifact.selectEntered.RemoveListener(OnArtifactGrabbed);
             artifact.selectExited.RemoveListener(OnArtifactReleased);
-            artifact.activated.RemoveListener(OnArtifactChosen);
+            artifact.activated.RemoveListener(OnArtifactActivated);
         }
-    }
-
-    // Confirms "your hand is on an artifact".
-    void OnArtifactTouched(HoverEnterEventArgs args)
-    {
-        var touched = args.interactableObject.transform;
-        AudioSource.PlayClipAtPoint(touchClip, touched.position);
-        var haptics = args.interactorObject.transform.GetComponentInParent<HapticImpulsePlayer>();
-        if (haptics != null)
-            haptics.SendHapticImpulse(touchHapticAmplitude, touchHapticDuration);
     }
 
     void OnArtifactGrabbed(SelectEnterEventArgs args)
     {
         var grabbed = args.interactableObject as XRBaseInteractable;
+        if (controls != null)
+            controls.Haptic(MuseumControls.HandOf(args.interactorObject), controls.PickUpHaptic);
         if (narrator != null)
             narrator.Stop();
-        StopVoices();
-        var voice = grabbed == artifactA ? voiceA : voiceB;
-        if (voice == null)
-            return;
-        voice.clip = AudioLevel.Leveled(grabbed == correct ? realClip : fakeClip);
-        voice.volume = artifactVoiceVolume;
-        if (voice.clip != null)
-            voice.Play(); // always from the start
+        PlayDescription(grabbed);
     }
 
     void OnArtifactReleased(SelectExitEventArgs args)
     {
         var released = args.interactableObject as XRBaseInteractable;
-        (released == artifactA ? voiceA : voiceB)?.Stop();
+        VoiceOf(released)?.Stop();
         // Wait a frame: the grab interactable restores its parent / physics state on release.
         StartCoroutine(SnapHomeNextFrame(released));
+    }
+
+    void OnArtifactActivated(ActivateEventArgs args)
+    {
+        if (controls != null && controls.ArtifactControls == MuseumControls.ArtifactControlScheme.OneButton)
+            return; // OneButton handles the trigger itself
+        Choose(args.interactableObject as XRBaseInteractable, MuseumControls.HandOf(args.interactorObject));
+    }
+
+    // OneButton: trigger / grip chooses the artifact that hand is on. After solving, it accepts the extra information offer.
+    void OnMainPressed(Hand hand)
+    {
+        if (offerOpen)
+        {
+            offerOpen = false;
+            if (narrator != null)
+            {
+                narrator.PlaySequence(extendedInfoClip);
+                if (controls != null) controls.Haptic(hand, controls.PressHaptic);
+            }
+            return;
+        }
+        if (controls == null || controls.ArtifactControls != MuseumControls.ArtifactControlScheme.OneButton)
+            return;
+        int index = reach[(int)hand];
+        if (index < 0)
+            return; // this hand isn't on one of our artifacts
+        Choose(index == 0 ? artifactA : artifactB, hand);
     }
 
     IEnumerator SnapHomeNextFrame(XRBaseInteractable artifact)
@@ -364,43 +627,110 @@ public class ArtifactRoom : MonoBehaviour
     {
         if (voiceA != null) voiceA.Stop();
         if (voiceB != null) voiceB.Stop();
+        descriptionPending = false;
     }
 
-    void OnArtifactChosen(ActivateEventArgs args)
+    void Choose(XRBaseInteractable chosen, Hand hand)
     {
-        if (IsSolved)
+        if (chosen == null || IsSolved || !IsActive || choosing || Time.time < nextChoiceTime)
             return;
+        StartCoroutine(ChooseRoutine(chosen, hand));
+    }
 
-        var chosen = args.interactableObject as XRBaseInteractable;
-        var haptics = args.interactorObject.transform.GetComponentInParent<HapticImpulsePlayer>();
+    // 1. "Your choice was registered": tick + short buzz.  2. The result, a moment later so the two are heard apart.
+    IEnumerator ChooseRoutine(XRBaseInteractable chosen, Hand hand)
+    {
+        choosing = true;
+        bool isCorrect = chosen == correct;
+        if (isCorrect)
+            IsSolved = true; // no second choice while the result is on its way
 
-        if (chosen == correct)
-        {
-            IsSolved = true;
-            IsActive = false;
-            StopBeacons();
-            StopVoices();
-            // Let go of the artifact so it is back on the pedestal before the display hides.
-            if (chosen.isSelected && chosen.interactionManager != null)
-                chosen.interactionManager.CancelInteractableSelection((IXRSelectInteractable)chosen);
-            SnapHome(chosen);
+        AudioSource.PlayClipAtPoint(choiceRegisteredClip, chosen.transform.position, 0.8f);
+        if (controls != null) controls.Haptic(hand, controls.PressHaptic);
+        yield return new WaitForSeconds(resultDelay);
 
-            var soundPosition = door != null ? door.transform.position : chosen.transform.position;
-            AudioSource.PlayClipAtPoint(correctClip, soundPosition);
-            if (haptics != null)
-                haptics.SendHapticImpulse(correctHapticAmplitude, correctHapticDuration);
-            if (door != null)
-                door.SetActive(false);
-            if (display != null)
-                StartCoroutine(HideDisplayAfterDelay());
-            onSolved.Invoke();
-        }
+        if (isCorrect)
+            Solve(chosen, hand);
         else
+            WrongChoice(chosen, hand);
+        choosing = false;
+    }
+
+    void Solve(XRBaseInteractable chosen, Hand hand)
+    {
+        IsActive = false; // beacons fade out
+        StopVoices();
+        // Let go of the artifact so it is back on the pedestal before the display hides.
+        if (chosen.isSelected && chosen.interactionManager != null)
+            chosen.interactionManager.CancelInteractableSelection((IXRSelectInteractable)chosen);
+        SnapHome(chosen);
+
+        var soundPosition = door != null ? door.transform.position : chosen.transform.position;
+        AudioSource.PlayClipAtPoint(correctClip, soundPosition);
+        if (controls != null) controls.Haptic(hand, controls.CorrectHaptic);
+        if (door != null)
+            door.SetActive(false);
+        if (display != null)
+            StartCoroutine(HideDisplayAfterDelay());
+        onSolved.Invoke();
+
+        // Short encouragement, then the optional extra information offer. Waits for the chime to finish.
+        if (narrator != null)
         {
-            AudioSource.PlayClipAtPoint(wrongClip, chosen.transform.position);
-            if (haptics != null)
-                haptics.SendHapticImpulse(wrongHapticAmplitude, wrongHapticDuration);
-            onWrongChoice.Invoke();
+            var lines = new List<AudioClip>();
+            if (encouragementClip != null) lines.Add(encouragementClip);
+            if (extendedInfoClip != null && extendedInfoOfferClip != null) lines.Add(extendedInfoOfferClip);
+            if (lines.Count > 0)
+                StartCoroutine(SpeakAfter(correctClip != null ? correctClip.length : 0.5f, lines.ToArray()));
         }
+        if (extendedInfoClip != null)
+        {
+            offerOpen = true;
+            offerExpires = -1f;
+        }
+    }
+
+    void WrongChoice(XRBaseInteractable chosen, Hand hand)
+    {
+        nextChoiceTime = Time.time + wrongChoiceCooldown;
+        AudioSource.PlayClipAtPoint(wrongClip, chosen.transform.position, wrongVolume);
+        if (controls != null) controls.Haptic(hand, controls.WrongHaptic);
+        if (tryAgainClip != null && narrator != null)
+            StartCoroutine(SpeakAfter(wrongClip != null ? wrongClip.length : 0.5f, tryAgainClip));
+        onWrongChoice.Invoke();
+    }
+
+    IEnumerator SpeakAfter(float delay, params AudioClip[] clips)
+    {
+        yield return new WaitForSeconds(delay);
+        narrator.PlaySequence(clips);
+    }
+
+    // The extra information offer closes `extendedInfoWindow` seconds after the narrator goes quiet.
+    void UpdateExtendedInfoOffer()
+    {
+        if (!offerOpen || narrator == null)
+            return;
+        var cam = Camera.main;
+        if (cam != null && transform.InverseTransformPoint(cam.transform.position).z > roomHalfLength)
+        {
+            offerOpen = false; // walked on into the next room
+            return;
+        }
+        if (narrator.IsSpeaking)
+        {
+            offerExpires = -1f;
+            return;
+        }
+        if (offerExpires < 0f)
+            offerExpires = Time.time + extendedInfoWindow;
+        else if (Time.time > offerExpires)
+            offerOpen = false;
+    }
+
+    // Moving on = "no thanks" to the extra information.
+    void OnPlayerTeleported()
+    {
+        offerOpen = false;
     }
 }
