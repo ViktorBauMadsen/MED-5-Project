@@ -3310,6 +3310,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 271c07db2a95d9e42ac462a9fa9c1994, type: 2}
+    - target: {fileID: -6199943522481723218, guid: 48ff68fbf87be5a408d8627e2cb556e5, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f8167772eef926446878fdbbdffd66c5, type: 2}
     - target: {fileID: -5550199743185640837, guid: 48ff68fbf87be5a408d8627e2cb556e5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -3326,6 +3330,14 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: -8.230007
       objectReference: {fileID: 0}
+    - target: {fileID: -1068506131712117334, guid: 48ff68fbf87be5a408d8627e2cb556e5, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f8167772eef926446878fdbbdffd66c5, type: 2}
+    - target: {fileID: 360031741073854017, guid: 48ff68fbf87be5a408d8627e2cb556e5, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f8167772eef926446878fdbbdffd66c5, type: 2}
     - target: {fileID: 919132149155446097, guid: 48ff68fbf87be5a408d8627e2cb556e5, type: 3}
       propertyPath: m_Name
       value: MED5_Map_Objects (1)
@@ -3338,6 +3350,14 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: -0.35
       objectReference: {fileID: 0}
+    - target: {fileID: 3204065057013471880, guid: 48ff68fbf87be5a408d8627e2cb556e5, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f8167772eef926446878fdbbdffd66c5, type: 2}
+    - target: {fileID: 4515885883621576016, guid: 48ff68fbf87be5a408d8627e2cb556e5, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f8167772eef926446878fdbbdffd66c5, type: 2}
     - target: {fileID: 5365701049139832724, guid: 48ff68fbf87be5a408d8627e2cb556e5, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
