@@ -53,7 +53,8 @@ public class RoomSoundscape : MonoBehaviour
     [Tooltip("Master volume for this room's story sounds.")]
     [SerializeField, Range(0f, 1f)] float volume = 1f;
     [Tooltip("Within this distance (m) a sound plays at full volume; farther away it gets quieter (logarithmic).")]
-    [SerializeField, Min(0.1f)] float minDistance = 1.5f;
+    [SerializeField, Min(0.1f)] float minDistance = 3f;
+    public float MinDistance { get => minDistance; set => minDistance = value; }
     [SerializeField, Min(1f)] float maxDistance = 40f;
 
     [Header("Fit to the story")]
@@ -168,16 +169,19 @@ public class RoomSoundscape : MonoBehaviour
         order.RemoveAll(c => c.clip == null);
         order.Sort((a, b) => a.time.CompareTo(b.time));
 
-        // Scale so the last sound ends endMargin before the intro does (never stretched, only squeezed).
+        // Scale the START times so every sound (start + its full length) ends endMargin before the intro does.
+        // Only squeezed, never stretched. A clip longer than the whole intro starts at 0 and gets faded at the end.
         var intro = room.ArtifactIntroClip;
         float scale = 1f;
         if (fitToIntro && intro != null && order.Count > 0)
         {
-            float lastEnd = 0f;
-            foreach (var c in order) lastEnd = Mathf.Max(lastEnd, c.time + c.clip.length);
             float available = intro.length - endMargin;
-            if (lastEnd > available && available > 0f)
-                scale = available / lastEnd;
+            foreach (var c in order)
+            {
+                if (c.time <= 0f) continue;
+                if (c.time + c.clip.length > available)
+                    scale = Mathf.Min(scale, Mathf.Max(0f, available - c.clip.length) / c.time);
+            }
         }
 
         // The narrator starts the intro a frame after IntroStarted, so watch for it to begin, then to end.

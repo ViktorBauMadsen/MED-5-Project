@@ -109,9 +109,15 @@ public class ControllerTutorial : MonoBehaviour
             navigation.TeleportBlocked = false;
             if (navigation.AutoTeleport)
             {
-                // The game moves the player to the first artifact by itself.
+                // The game moves the player to the first artifact by itself, after a short quiet moment.
                 if (navigation.CurrentStop == 0)
-                    navigation.TeleportForward();
+                {
+                    navigation.TeleportBlocked = true;
+                    yield return new WaitForSeconds(navigation.PauseBeforeFirstTeleport);
+                    navigation.TeleportBlocked = false;
+                    if (navigation.CurrentStop == 0)
+                        navigation.TeleportForward();
+                }
             }
             else if (navigation.LocomotionMode == GuidedNavigation.Locomotion.TeleportStops && !skipped)
             {

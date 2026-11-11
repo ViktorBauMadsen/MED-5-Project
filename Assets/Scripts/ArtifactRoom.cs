@@ -50,6 +50,8 @@ public class ArtifactRoom : MonoBehaviour
     [SerializeField] AudioClip fakeClip;
     [Tooltip("The intros start when the player's head passes this local Z (room space; the room's center is 0).")]
     [SerializeField] float entryLocalZ = -4f;
+    [Tooltip("Seconds between arriving in the room and the start of the artifact intro (the room's ambience fades in meanwhile).")]
+    [SerializeField, Min(0f)] float introDelay = 1.5f;
     [SerializeField, Range(0f, 1f)] float artifactVoiceVolume = 1f;
 
     [Header("Optional extra information (not recorded yet)")]
@@ -141,6 +143,7 @@ public class ArtifactRoom : MonoBehaviour
     MuseumControls controls;
     GuidedNavigation navigation;
     bool introPlayed;
+    float enteredAt = -1f;
 
     readonly int[] reach = { -1, -1 }; // per hand: 0 = A, 1 = B, -1 = nothing in reach
     XRBaseInteractable describing;     // artifact whose description should play next (OneButton)
@@ -321,8 +324,16 @@ public class ArtifactRoom : MonoBehaviour
         if (introPlayed || !IsActive || narrator == null || narrator.IsGameIntroPlaying || narrator.HoldRoomIntros)
             return;
         var cam = Camera.main;
-        if (cam == null || transform.InverseTransformPoint(cam.transform.position).z < entryLocalZ)
+        if (cam == null || transform.InverseTransformPoint(cam.transform.position).z < entryLocalZ
+            || (navigation != null && navigation.WaitingForFirstTeleport))
+        {
+            enteredAt = -1f;
             return;
+        }
+        if (enteredAt < 0f)
+            enteredAt = Time.time;
+        if (Time.time < enteredAt + introDelay)
+            return; // a short quiet moment after arriving
         introPlayed = true;
         narrator.PlaySequence(artifactIntroClip, narrator.RoomIntroClip);
         IntroStarted?.Invoke();

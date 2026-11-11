@@ -179,3 +179,11 @@ Designed first and foremost for **blind / visually impaired players**, but also 
 - RULE (user): an artifact's description (real/fake story) may only start after the room's introduction is finished
   (`StoryFinished`: artifact intro + Room intro done or skipped; room intros themselves wait for the game intro + tutorial).
   Enforced in every scheme: side buttons, OneButton's queued reach description, desktop keys.
+- 2026-11-11: Breathing room (user: game intro ran straight into the first artifact intro). `GuidedNavigation
+  .pauseBeforeFirstTeleport` 2 s of quiet after the game intro/tutorial before the auto teleport; `ArtifactRoom.introDelay`
+  1.5 s after arriving before the artifact intro (ambience fades in meanwhile). Room intros also wait while
+  `WaitingForFirstTeleport` (so the first story can't start at the start stop and get cut by the teleport).
+- 2026-11-11: Bug fix: Uroksen drowning splash inaudible. (1) fitToIntro scaled start times only, so long late clips ran
+  past the intro and got faded; now scale = min over cues of (available - clip length) / time, so each whole clip ends
+  before the intro does. (2) It was ~16 m away (log rolloff -> ~10 % volume): moved to (5, -1, 7), blend 0.7, and
+  `RoomSoundscape.minDistance` default 1.5 -> 3 m (set by the setup menu). Re-run **MED5 > Set Up Story Sounds**.

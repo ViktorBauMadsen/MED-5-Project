@@ -50,8 +50,8 @@ public static class StorySoundsSetup
                       move: 0.8f, vol: 1f, doppler: 1f, atm: true),
                     C("Uroksen rammes og vakler væk", "Uroksen/Urokse lyd 3", 12.3f, V(6, 0, 4.5), V(8, 0, 8), vol: 1f),
                     C("Jægerne råber (ikke i mixet)", "Uroksen/Jægere", 14.5f, V(-2, 0, 0.5), vol: 0.7f),
-                    C("Uroksen flygter (ikke i mixet)", "Uroksen/Urokse lyd 2", 17f, V(8, 0, 8), V(10, 0, 12), vol: 0.7f, atm: true),
-                    C("Uroksen går i søen (ikke i mixet)", "Uroksen/Urokse rammer vandet", 19f, V(10, -1, 12), vol: 1f, blend: 0.9f),
+                    C("Uroksen flygter (ikke i mixet)", "Uroksen/Urokse lyd 2", 17f, V(7, 0, 5.5), V(6, 0, 8), vol: 0.8f, atm: true),
+                    C("Uroksen går i søen og drukner (ikke i mixet)", "Uroksen/Urokse rammer vandet", 19f, V(5, -1, 7), vol: 1f, blend: 0.7f),
                 });
 
             // The sea is in front. The whale surfaces far out to the LEFT; you put the suit on (sounds on your own body);
@@ -146,6 +146,7 @@ public static class StorySoundsSetup
             Undo.RecordObject(scape, "Set Up Story Sounds");
             scape.Cues.Clear();
             scape.Cues.AddRange(preset.Value.cues);
+            scape.MinDistance = 3f; // full volume within 3 m, so sounds 5-10 m away stay clearly audible
             EditorUtility.SetDirty(scape);
 
             int missing = preset.Value.cues.Count(c => c.clip == null);

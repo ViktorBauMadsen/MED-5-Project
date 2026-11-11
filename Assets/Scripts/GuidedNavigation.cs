@@ -53,6 +53,9 @@ public class GuidedNavigation : MonoBehaviour
     [SerializeField] bool autoTeleport = true;
     [Tooltip("Seconds after a correct choice (and after anything the narrator says then) before the automatic teleport.")]
     [SerializeField, Min(0f)] float autoTeleportDelay = 1.5f;
+    [Tooltip("Seconds of quiet after the game intro (and tutorial) before the player is moved to the first artifact, " +
+             "so they can take in what they just heard.")]
+    [SerializeField, Min(0f)] float pauseBeforeFirstTeleport = 2f;
     [Tooltip("Let the player teleport with the stick (W / S on the keyboard) too. Off = only the game moves the player.")]
     [SerializeField] bool manualTeleport = false;
     [Tooltip("How far (0..1) the stick must be pushed to teleport. It must return near the center before the next teleport.")]
@@ -479,9 +482,15 @@ public class GuidedNavigation : MonoBehaviour
         var tutorial = FindAnyObjectByType<ControllerTutorial>();
         while ((narrator != null && narrator.IsGameIntroPlaying) || (tutorial != null && tutorial.IsRunning))
             yield return null;
+        if (CurrentStop == 0)
+            yield return new WaitForSeconds(pauseBeforeFirstTeleport);
         if (AutoTeleport && CurrentStop == 0 && stops.Count > 1)
             TeleportTo(1);
     }
+
+    public float PauseBeforeFirstTeleport => pauseBeforeFirstTeleport;
+    // The game hasn't moved the player to the first artifact yet (room intros wait for it).
+    public bool WaitingForFirstTeleport => initialized && AutoTeleport && CurrentStop == 0 && stops.Count > 1;
 
     public bool AutoTeleport => autoTeleport && locomotion == Locomotion.TeleportStops;
 
