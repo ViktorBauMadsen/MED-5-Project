@@ -16,8 +16,9 @@ Designed first and foremost for **blind / visually impaired players**, but also 
 - Never rely on visuals alone: every interaction/state change needs an audio and/or haptic equivalent.
 - Locomotion must be usable without seeing a target. Since the 2026-11-09 supervisor feedback the primary scheme is
   teleporting between FIXED stops (stick forward/back), not free (aimed) teleport; continuous walking is the fallback.
-- Controls must stay minimal: one main button (trigger OR grip, either hand) + stick forward/back. A = skip narration
-  (playtest only).
+- Controls must stay minimal. Since 2026-11-11 (team decision after the supervisor's "as few buttons as possible"):
+  per controller, side button (grip) = hear that side's artifact, top-back button (trigger) = choose it. No reaching,
+  no stick (the game teleports the player). A = skip narration (playtest only).
 - Navigation design ("guided mode", for blind players): one straight path (Museum root's local Z, x = 0) runs through
   every doorway; stick-forward always = path-forward, no strafe/turn/free teleport, head clamped to a lane around the path,
   thud + haptic on bumps. The two artifacts stand side by side ACROSS the path (A left, B right) and block it, so the
@@ -130,3 +131,51 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   over), while other haptic patterns play, and while the narrator talks (`pauseGuideWhileNarrating`). Used by
   ArtifactRoom (nearest artifact) and the tutorial practice orb. Hum beacons now off by default
   (`ArtifactRoom.soundBeacons`, `ControllerTutorial.humSound`).
+- 2026-11-11: Shorter narration recordings copied over the old files (old names + .meta/GUIDs kept, so scene references
+  still work). Old long versions backed up in `Assets/Audio/Narration/Old long audios~` (Unity ignores `~` folders).
+- 2026-11-11: Story sound effects ("lydrum"), `Assets/Audio/Sound effects/<room>`. `RoomSoundscape` (next to each
+  ArtifactRoom) plays timed 3D cues when the artifact intro starts (`ArtifactRoom.IntroStarted`): position relative to the
+  player's head turned with the room (x right, y up, z forward), optional From -> To movement (e.g. the Uroksen arrow flies
+  left ear -> aurochs on the right), stops on narrator skip (`MuseumNarrator.Skipped`) or when solved. Gizmos show the cues.
+  Defaults via **MED5 > Set Up Story Sounds** (also sets each room's `ambienceClip` loop; replaces cues, asks first).
+  Cue times were taken from the "... opdateret" files = sound designer's premix of ambience + effects (no speech), found by
+  cross-correlation; cues marked "(ikke i mixet)" weren't in the premix and were placed by guess. No HRTF spatializer is
+  installed: built-in 3D audio only pans left/right + distance, so effects are built mostly on left/right.
+- 2026-11-11: Teleport whoosh removed (too loud, unnecessary): `GuidedNavigation.teleportSound` toggle, off by default;
+  teleport haptic stays.
+- 2026-11-11: `DesktopPlaytest` (auto-added to the narrator's object at Play when no headset is active; `mode` Auto/On/Off):
+  left / right click = choose left (A) / right (B) artifact of the active room (or press the tutorial orb), 1 / 2 = hear
+  left / right description, W/S teleport, Space skip, hold middle mouse = look. Mimics headset floor tracking: Camera Offset
+  y = 0, camera local y = `eyeHeight` 1.6 m (without a headset XR Origin keeps its 1.36 m offset; stacking both put the head
+  ~3 m up and the body capsule got pushed onto the geometry).
+  Hooks: `ArtifactRoom.ChooseFromDesktop/DescribeFromDesktop`, `ControllerTutorial.PressPracticeFromDesktop`.
+- 2026-11-11: Bug fix: "Can not play a disabled audio source" every frame after solving a room. The ambience AudioSource
+  lived on `display`, which is hidden on solve. It now lives on its own "Ambience" child of the room (at the display's position).
+- 2026-11-11: The game teleports the player (team decision): `GuidedNavigation.autoTeleport` (default on) moves to the first
+  room after the game intro/tutorial (tutorial's stick step is skipped) and to the next stop `autoTeleportDelay` 1.5 s after
+  a correct choice (+ waits for the narrator). `manualTeleport` (default OFF) re-enables stick / W-S teleporting.
+- 2026-11-11: Story sound timing: the premixes (20-28 s) are longer than the new intros (13-17 s), so cues played after the
+  narration. `RoomSoundscape.fitToIntro` squeezes cue times so the last sound ends `endMargin` before the intro ends;
+  `fadeOutWhenIntroEnds` fades remaining sounds when the intro clip stops (`MuseumNarrator.CurrentClip`). `logCues` writes
+  "[Story] Room_N t s: label" to the Console for tuning. Exact sync to the spoken words still needs a human listen.
+- 2026-11-11: Atmosphere vs story beats (user: keep the "being there" sounds, but footsteps after the story are confusing
+  for blind players, who might think they're moving). `RoomSoundscape.Cue.atmosphere`: atmosphere cues (aurochs, arrow,
+  whale, water splash, creaking trees, crowds) play to their end after the intro and then come back at random
+  (`atmosphereGap` 6-14 s, `atmosphereVolume` 0.6, random left/right mirror) only while nobody talks
+  (`ArtifactRoom.IsTalking`), ducked if talking starts, until the room is solved (then fade). Story beats (footsteps,
+  voices, suit, coffin, beheading...) only play during the intro and fade when it ends / is skipped.
+  Re-run **MED5 > Set Up Story Sounds** to get the marks (Guldhornene has none: its wind ambience covers it).
+- 2026-11-11: DesktopPlaytest shows the last action in its help box + Console (e.g. why a description didn't play).
+- 2026-11-11: No choosing during the story: `ArtifactRoom.StoryFinished` becomes true once the narrator has finished (or
+  skipped) the room's artifact intro + Room intro; `Choose()` and the desktop describe/choose ignore input until then.
+  In VR, reaching during the story still queues the description (it plays after the story).
+- 2026-11-11: New default control scheme `MuseumControls.ArtifactControlScheme.SideListenTopChoose` (enum value 0; the scene
+  had no saved value). Left controller = left artifact, right = right (`ArtifactRoom.SideArtifact(hand)`, by position, not
+  A/B name). Grip = play that artifact's description from the start (other voice stops, light buzz in that hand); trigger =
+  choose it. Before the story is finished both give `notYetHaptic` (two soft taps). No reaching / proximity guide / grabbing
+  in this scheme. Events `ListenPressed` / `ChoosePressed` (+ `SimulateListen/Choose` for desktop). `ControllerTutorial`
+  in this scheme: press both side buttons (practice hum from that side), then a top button (chime); prompts
+  `listenPrompt` / `choosePrompt` not recorded yet. DesktopPlaytest: 1 / 2 = side buttons, left / right click = top buttons.
+- RULE (user): an artifact's description (real/fake story) may only start after the room's introduction is finished
+  (`StoryFinished`: artifact intro + Room intro done or skipped; room intros themselves wait for the game intro + tutorial).
+  Enforced in every scheme: side buttons, OneButton's queued reach description, desktop keys.

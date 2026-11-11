@@ -1333,6 +1333,7 @@ GameObject:
   m_Component:
   - component: {fileID: 141143157}
   - component: {fileID: 141143156}
+  - component: {fileID: 141143158}
   m_Layer: 0
   m_Name: Room_4
   m_TagString: Untagged
@@ -1359,13 +1360,19 @@ MonoBehaviour:
   door: {fileID: 212590728}
   display: {fileID: 273399171}
   hideDisplayDelay: 0.5
+  hidePedestals: 1
   previousRoom: {fileID: 207289366}
+  teleportStop: {fileID: 0}
   artifactIntroClip: {fileID: 8300000, guid: 3246ec6746191094d92248c45e252cb3, type: 3}
   realClip: {fileID: 8300000, guid: 68fc146e203ff354b880c62c534adbb2, type: 3}
   fakeClip: {fileID: 8300000, guid: b6f44b1c042dc694da4f875c373eb19f, type: 3}
   entryLocalZ: -4
   artifactVoiceVolume: 1
+  extendedInfoClip: {fileID: 0}
+  extendedInfoOfferClip: {fileID: 0}
+  extendedInfoWindow: 15
   showRealFakeColors: 1
+  soundBeacons: 0
   beaconClip: {fileID: 0}
   beaconPulseGap: 1
   beaconOffsetB: 0.2
@@ -1374,15 +1381,19 @@ MonoBehaviour:
   beaconVolume: 0.5
   beaconMinDistance: 1
   beaconMaxDistance: 20
+  ambienceClip: {fileID: 8300000, guid: 8c55955ac47ac6b498d015e56850d90d, type: 3}
+  ambienceVolume: 0.3
+  roomHalfLength: 6
+  duckWhileTalking: 0.3
+  fadeTime: 0.6
   correctClip: {fileID: 0}
   wrongClip: {fileID: 0}
-  touchClip: {fileID: 0}
-  correctHapticAmplitude: 0.8
-  correctHapticDuration: 0.5
-  wrongHapticAmplitude: 0.3
-  wrongHapticDuration: 0.1
-  touchHapticAmplitude: 0.25
-  touchHapticDuration: 0.05
+  wrongVolume: 0.6
+  choiceRegisteredClip: {fileID: 0}
+  resultDelay: 0.2
+  encouragementClip: {fileID: 0}
+  tryAgainClip: {fileID: 0}
+  wrongChoiceCooldown: 1
   onActivated:
     m_PersistentCalls:
       m_Calls: []
@@ -1412,6 +1423,82 @@ Transform:
   - {fileID: 273399172}
   m_Father: {fileID: 336679817}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &141143158
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 141143155}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7313959f76467de42b392315b31e6dfc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoomSoundscape
+  volume: 1
+  minDistance: 1.5
+  maxDistance: 40
+  fitToIntro: 1
+  endMargin: 0.5
+  fadeOutWhenIntroEnds: 1
+  fadeOutTime: 1.5
+  repeatAtmosphere: 1
+  atmosphereGap: {x: 6, y: 14}
+  atmosphereVolume: 0.6
+  randomSide: 1
+  duckWhileTalking: 0.25
+  logCues: 1
+  cues:
+  - label: Fodtrin over marken fra venstre
+    clip: {fileID: 8300000, guid: bc174995ee96ac8448887258e1cd1392, type: 3}
+    time: 0
+    from: {x: -4, y: -1.5, z: 2.5}
+    to: {x: 0.5, y: -1.5, z: 1.5}
+    moveTime: 0
+    volume: 0.8
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: Guldhornet findes i jorden foran dig
+    clip: {fileID: 8300000, guid: 514b3b2c8c9130644a9191b4e0a091cf, type: 3}
+    time: 4.2
+    from: {x: 0.5, y: -1.5, z: 1.5}
+    to: {x: 0.5, y: -1.5, z: 1.5}
+    moveTime: 0
+    volume: 1
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: Indbrud til venstre
+    clip: {fileID: 8300000, guid: 6c207a83d486e0f4cac3a994c9476c32, type: 3}
+    time: 10.8
+    from: {x: -3, y: 0, z: -0.5}
+    to: {x: -3, y: 0, z: -0.5}
+    moveTime: 0
+    volume: 1
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: "Hornene smeltes om (v\xE6rksted til h\xF8jre)"
+    clip: {fileID: 8300000, guid: 09b4112096d75bc4b82ff9b107b2ab1e, type: 3}
+    time: 12.6
+    from: {x: 2, y: -0.3, z: 1.5}
+    to: {x: 2, y: -0.3, z: 1.5}
+    moveTime: 0
+    volume: 0.9
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: "Smeden hamrer (v\xE6rksted til h\xF8jre)"
+    clip: {fileID: 8300000, guid: 90b852abecd8c944cb5a5625b99285ac, type: 3}
+    time: 14.2
+    from: {x: 2, y: -0.3, z: 1.5}
+    to: {x: 2, y: -0.3, z: 1.5}
+    moveTime: 0
+    volume: 0.9
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
 --- !u!1 &184992863
 GameObject:
   m_ObjectHideFlags: 0
@@ -1565,6 +1652,7 @@ GameObject:
   m_Component:
   - component: {fileID: 207289367}
   - component: {fileID: 207289366}
+  - component: {fileID: 207289368}
   m_Layer: 0
   m_Name: Room_3
   m_TagString: Untagged
@@ -1591,13 +1679,19 @@ MonoBehaviour:
   door: {fileID: 580422584}
   display: {fileID: 1818245448}
   hideDisplayDelay: 0.5
+  hidePedestals: 1
   previousRoom: {fileID: 488652886}
+  teleportStop: {fileID: 0}
   artifactIntroClip: {fileID: 8300000, guid: c5367c785e4b8a545acac4fe328eba11, type: 3}
   realClip: {fileID: 8300000, guid: 0cfe6b8ada915c747aa5d71b977786b8, type: 3}
   fakeClip: {fileID: 8300000, guid: 1606eb78939c76c42927a0f1d4332355, type: 3}
   entryLocalZ: -4
   artifactVoiceVolume: 1
+  extendedInfoClip: {fileID: 0}
+  extendedInfoOfferClip: {fileID: 0}
+  extendedInfoWindow: 15
   showRealFakeColors: 1
+  soundBeacons: 0
   beaconClip: {fileID: 0}
   beaconPulseGap: 1
   beaconOffsetB: 0.2
@@ -1606,15 +1700,19 @@ MonoBehaviour:
   beaconVolume: 0.5
   beaconMinDistance: 1
   beaconMaxDistance: 20
+  ambienceClip: {fileID: 8300000, guid: 5622cea7f00073a4d8667612db86670f, type: 3}
+  ambienceVolume: 0.3
+  roomHalfLength: 6
+  duckWhileTalking: 0.3
+  fadeTime: 0.6
   correctClip: {fileID: 0}
   wrongClip: {fileID: 0}
-  touchClip: {fileID: 0}
-  correctHapticAmplitude: 0.8
-  correctHapticDuration: 0.5
-  wrongHapticAmplitude: 0.3
-  wrongHapticDuration: 0.1
-  touchHapticAmplitude: 0.25
-  touchHapticDuration: 0.05
+  wrongVolume: 0.6
+  choiceRegisteredClip: {fileID: 0}
+  resultDelay: 0.2
+  encouragementClip: {fileID: 0}
+  tryAgainClip: {fileID: 0}
+  wrongChoiceCooldown: 1
   onActivated:
     m_PersistentCalls:
       m_Calls: []
@@ -1644,6 +1742,72 @@ Transform:
   - {fileID: 1818245449}
   m_Father: {fileID: 336679817}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &207289368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 207289365}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7313959f76467de42b392315b31e6dfc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoomSoundscape
+  volume: 1
+  minDistance: 1.5
+  maxDistance: 40
+  fitToIntro: 1
+  endMargin: 0.5
+  fadeOutWhenIntroEnds: 1
+  fadeOutTime: 1.5
+  repeatAtmosphere: 1
+  atmosphereGap: {x: 6, y: 14}
+  atmosphereVolume: 0.6
+  randomSide: 1
+  duckWhileTalking: 0.25
+  logCues: 1
+  cues:
+  - label: "Egekisten \xE5bnes foran dig"
+    clip: {fileID: 8300000, guid: 2214cbe8c0f991f40a021249d99f19c6, type: 3}
+    time: 0.65
+    from: {x: 0, y: -0.9, z: 1.2}
+    to: {x: 0, y: -0.9, z: 1.2}
+    moveTime: 0
+    volume: 1
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: "Hendes b\xE6lteplade (ikke i mixet)"
+    clip: {fileID: 8300000, guid: 8537c52f6cb35ba41882831a0ee6430c, type: 3}
+    time: 4
+    from: {x: 0.25, y: -0.6, z: 1}
+    to: {x: 0.25, y: -0.6, z: 1}
+    moveTime: 0
+    volume: 0.8
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: Posen med knogler
+    clip: {fileID: 8300000, guid: 19a9d202fc3205f4493584ab10118fe6, type: 3}
+    time: 8.07
+    from: {x: -0.4, y: -0.9, z: 1.3}
+    to: {x: -0.4, y: -0.9, z: 1.3}
+    moveTime: 0
+    volume: 0.9
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: "Tr\xE6erne knirker over dig, venstre mod h\xF8jre"
+    clip: {fileID: 8300000, guid: a0a2d3817dd1edf4199683c9f5cc8813, type: 3}
+    time: 15.2
+    from: {x: -4, y: 3, z: 2}
+    to: {x: 4, y: 3, z: 2}
+    moveTime: 0
+    volume: 0.8
+    spatialBlend: 0.8
+    doppler: 0
+    atmosphere: 1
 --- !u!1 &212590728
 GameObject:
   m_ObjectHideFlags: 0
@@ -2976,9 +3140,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuidedNavigation
   guidedMode: 1
+  locomotion: 0
   laneHalfWidth: 0.4
   laneGizmoZRange: {x: -6.115258, y: 73.2463}
   grabRadius: 0.5
+  standDistance: 0.3
+  finalStop: {fileID: 0}
+  autoTeleport: 1
+  autoTeleportDelay: 1.5
+  manualTeleport: 0
+  stickThreshold: 0.7
+  allowTeleportBack: 1
+  faceForwardOnTeleport: 1
+  teleportSound: 0
+  teleportClip: {fileID: 0}
+  teleportVolume: 0.5
+  armReach: 0.6
   recenterOnStart: 1
   alignFacingOnRecenter: 1
   bumpClip: {fileID: 0}
@@ -3782,6 +3959,7 @@ GameObject:
   m_Component:
   - component: {fileID: 488652887}
   - component: {fileID: 488652886}
+  - component: {fileID: 488652888}
   m_Layer: 0
   m_Name: Room_2
   m_TagString: Untagged
@@ -3808,13 +3986,19 @@ MonoBehaviour:
   door: {fileID: 618461696}
   display: {fileID: 1111377077}
   hideDisplayDelay: 0.5
+  hidePedestals: 1
   previousRoom: {fileID: 1134814414}
+  teleportStop: {fileID: 0}
   artifactIntroClip: {fileID: 8300000, guid: 7908efc602f1ca74cbb13b63e031269c, type: 3}
   realClip: {fileID: 8300000, guid: 542f5e0e8c42b5f44aceff6036b4516f, type: 3}
   fakeClip: {fileID: 8300000, guid: bb3620bd2c505814aa0b8d25bcecb7f9, type: 3}
   entryLocalZ: -4
   artifactVoiceVolume: 1
+  extendedInfoClip: {fileID: 0}
+  extendedInfoOfferClip: {fileID: 0}
+  extendedInfoWindow: 15
   showRealFakeColors: 1
+  soundBeacons: 0
   beaconClip: {fileID: 0}
   beaconPulseGap: 1
   beaconOffsetB: 0.2
@@ -3823,15 +4007,19 @@ MonoBehaviour:
   beaconVolume: 0.5
   beaconMinDistance: 1
   beaconMaxDistance: 20
+  ambienceClip: {fileID: 8300000, guid: 76833f7dcd50a9c4aa6917feb7f64686, type: 3}
+  ambienceVolume: 0.3
+  roomHalfLength: 6
+  duckWhileTalking: 0.3
+  fadeTime: 0.6
   correctClip: {fileID: 0}
   wrongClip: {fileID: 0}
-  touchClip: {fileID: 0}
-  correctHapticAmplitude: 0.8
-  correctHapticDuration: 0.5
-  wrongHapticAmplitude: 0.3
-  wrongHapticDuration: 0.1
-  touchHapticAmplitude: 0.25
-  touchHapticDuration: 0.05
+  wrongVolume: 0.6
+  choiceRegisteredClip: {fileID: 0}
+  resultDelay: 0.2
+  encouragementClip: {fileID: 0}
+  tryAgainClip: {fileID: 0}
+  wrongChoiceCooldown: 1
   onActivated:
     m_PersistentCalls:
       m_Calls: []
@@ -3861,6 +4049,82 @@ Transform:
   - {fileID: 1111377078}
   m_Father: {fileID: 336679817}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &488652888
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 488652885}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7313959f76467de42b392315b31e6dfc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoomSoundscape
+  volume: 1
+  minDistance: 1.5
+  maxDistance: 40
+  fitToIntro: 1
+  endMargin: 0.5
+  fadeOutWhenIntroEnds: 1
+  fadeOutTime: 1.5
+  repeatAtmosphere: 1
+  atmosphereGap: {x: 6, y: 14}
+  atmosphereVolume: 0.6
+  randomSide: 1
+  duckWhileTalking: 0.25
+  logCues: 1
+  cues:
+  - label: Hvalen dukker op langt ude til venstre
+    clip: {fileID: 8300000, guid: 9b6a6dc3467ea92438e5891e24708d90, type: 3}
+    time: 4.7
+    from: {x: -6, y: -1.5, z: 6}
+    to: {x: -4, y: -1.5, z: 7}
+    moveTime: 0
+    volume: 1
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 1
+  - label: "Dragten tages p\xE5 (h\xF8jre side af kroppen)"
+    clip: {fileID: 8300000, guid: 2c22003d89eb46b4b8ca9c72b6548fde, type: 3}
+    time: 13.2
+    from: {x: 0.4, y: -0.4, z: 0.1}
+    to: {x: 0.4, y: -0.4, z: 0.1}
+    moveTime: 0
+    volume: 0.9
+    spatialBlend: 0.7
+    doppler: 0
+    atmosphere: 0
+  - label: Dragten strammes (venstre side)
+    clip: {fileID: 8300000, guid: 44878bf491c29984b8a32b330335b612, type: 3}
+    time: 16.05
+    from: {x: -0.4, y: -0.3, z: 0.2}
+    to: {x: -0.4, y: -0.3, z: 0.2}
+    moveTime: 0
+    volume: 0.9
+    spatialBlend: 0.7
+    doppler: 0
+    atmosphere: 0
+  - label: Fangeren springer i vandet foran dig
+    clip: {fileID: 8300000, guid: 3f1f9126e9407174db95c60ab5c8722b, type: 3}
+    time: 18
+    from: {x: 0, y: 0, z: 0.5}
+    to: {x: 0, y: -1.5, z: 2.5}
+    moveTime: 0.6
+    volume: 1
+    spatialBlend: 0.6
+    doppler: 0
+    atmosphere: 1
+  - label: "Hvalen t\xE6t p\xE5 til h\xF8jre"
+    clip: {fileID: 8300000, guid: 8ba879c339489d64da2dded3deca814f, type: 3}
+    time: 21.7
+    from: {x: 4, y: -1.5, z: 4}
+    to: {x: 4, y: -1.5, z: 4}
+    moveTime: 0
+    volume: 1
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 1
 --- !u!1 &511750426
 GameObject:
   m_ObjectHideFlags: 0
@@ -5006,6 +5270,7 @@ GameObject:
   m_Component:
   - component: {fileID: 624312801}
   - component: {fileID: 624312802}
+  - component: {fileID: 624312803}
   m_Layer: 0
   m_Name: Room_5
   m_TagString: Untagged
@@ -5052,13 +5317,19 @@ MonoBehaviour:
   door: {fileID: 1901133245}
   display: {fileID: 1587698978}
   hideDisplayDelay: 0.5
+  hidePedestals: 1
   previousRoom: {fileID: 141143156}
+  teleportStop: {fileID: 0}
   artifactIntroClip: {fileID: 8300000, guid: b71130238933c9f45a50e5ffd4d9b5dc, type: 3}
   realClip: {fileID: 8300000, guid: cd8b02b47cf50b6439a042bf61aed8aa, type: 3}
   fakeClip: {fileID: 8300000, guid: abb30abe9d6c93044a7464c62daa9eaa, type: 3}
   entryLocalZ: -4
   artifactVoiceVolume: 1
+  extendedInfoClip: {fileID: 0}
+  extendedInfoOfferClip: {fileID: 0}
+  extendedInfoWindow: 15
   showRealFakeColors: 1
+  soundBeacons: 0
   beaconClip: {fileID: 0}
   beaconPulseGap: 1
   beaconOffsetB: 0.2
@@ -5067,15 +5338,19 @@ MonoBehaviour:
   beaconVolume: 0.5
   beaconMinDistance: 1
   beaconMaxDistance: 20
+  ambienceClip: {fileID: 0}
+  ambienceVolume: 0.3
+  roomHalfLength: 6
+  duckWhileTalking: 0.3
+  fadeTime: 0.6
   correctClip: {fileID: 0}
   wrongClip: {fileID: 0}
-  touchClip: {fileID: 0}
-  correctHapticAmplitude: 0.8
-  correctHapticDuration: 0.5
-  wrongHapticAmplitude: 0.3
-  wrongHapticDuration: 0.1
-  touchHapticAmplitude: 0.25
-  touchHapticDuration: 0.05
+  wrongVolume: 0.6
+  choiceRegisteredClip: {fileID: 0}
+  resultDelay: 0.2
+  encouragementClip: {fileID: 0}
+  tryAgainClip: {fileID: 0}
+  wrongChoiceCooldown: 1
   onActivated:
     m_PersistentCalls:
       m_Calls: []
@@ -5085,6 +5360,102 @@ MonoBehaviour:
   onWrongChoice:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &624312803
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 624312800}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7313959f76467de42b392315b31e6dfc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoomSoundscape
+  volume: 1
+  minDistance: 1.5
+  maxDistance: 40
+  fitToIntro: 1
+  endMargin: 0.5
+  fadeOutWhenIntroEnds: 1
+  fadeOutTime: 1.5
+  repeatAtmosphere: 1
+  atmosphereGap: {x: 6, y: 14}
+  atmosphereVolume: 0.6
+  randomSide: 1
+  duckWhileTalking: 0.25
+  logCues: 1
+  cues:
+  - label: "Folkem\xE6ngden til venstre"
+    clip: {fileID: 8300000, guid: 0dc36cdfb553a2447a86608610e66aaf, type: 3}
+    time: 0
+    from: {x: -4, y: 0, z: -1}
+    to: {x: -4, y: 0, z: -1}
+    moveTime: 0
+    volume: 0.7
+    spatialBlend: 0.6
+    doppler: 0
+    atmosphere: 1
+  - label: "Struensee g\xE5r op p\xE5 skafottet fra venstre"
+    clip: {fileID: 8300000, guid: c30b1c8c82acc424485f10ae3e643d15, type: 3}
+    time: 2.46
+    from: {x: -3, y: -1.4, z: 1}
+    to: {x: 0.3, y: -1.4, z: 1.5}
+    moveTime: 0
+    volume: 0.9
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: "B\xF8dlen sliber \xF8ksen til h\xF8jre"
+    clip: {fileID: 8300000, guid: 364423a96d46016478d864e1fe2f1587, type: 3}
+    time: 3.45
+    from: {x: 1.5, y: -0.3, z: 1.5}
+    to: {x: 1.5, y: -0.3, z: 1.5}
+    moveTime: 0
+    volume: 0.9
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: "Folkem\xE6ngden til h\xF8jre"
+    clip: {fileID: 8300000, guid: 21c644367c002f448bb158f16cd29505, type: 3}
+    time: 5
+    from: {x: 4, y: 0, z: -1}
+    to: {x: 4, y: 0, z: -1}
+    moveTime: 0
+    volume: 0.7
+    spatialBlend: 0.6
+    doppler: 0
+    atmosphere: 1
+  - label: "Folkem\xE6ngden gisper bag dig"
+    clip: {fileID: 8300000, guid: d7b443c191ff293478a20284bca9f93c, type: 3}
+    time: 12.5
+    from: {x: -2, y: 0, z: -1.5}
+    to: {x: -2, y: 0, z: -1.5}
+    moveTime: 0
+    volume: 0.9
+    spatialBlend: 0.5
+    doppler: 0
+    atmosphere: 0
+  - label: Halshugningen foran dig
+    clip: {fileID: 8300000, guid: 5c1c562b2ead7944a93c225adcc9c96e, type: 3}
+    time: 12.84
+    from: {x: 0, y: -0.2, z: 1.3}
+    to: {x: 0, y: -0.2, z: 1.3}
+    moveTime: 0
+    volume: 1
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: Hovedet lander
+    clip: {fileID: 8300000, guid: 2f4c5592a732d3645b130377cb460404, type: 3}
+    time: 14.41
+    from: {x: 0.4, y: -1.5, z: 1.1}
+    to: {x: 0.4, y: -1.5, z: 1.1}
+    moveTime: 0
+    volume: 1
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
 --- !u!1001 &629512114
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8619,6 +8990,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1134814415}
   - component: {fileID: 1134814414}
+  - component: {fileID: 1134814416}
   m_Layer: 0
   m_Name: Room_1
   m_TagString: Untagged
@@ -8645,13 +9017,19 @@ MonoBehaviour:
   door: {fileID: 557438511}
   display: {fileID: 69248769}
   hideDisplayDelay: 0.5
+  hidePedestals: 1
   previousRoom: {fileID: 0}
+  teleportStop: {fileID: 0}
   artifactIntroClip: {fileID: 8300000, guid: 4dea134151f3bba4aba8d5d32783c73f, type: 3}
   realClip: {fileID: 8300000, guid: 6c605619e29b1f143a55bdf4ee352527, type: 3}
   fakeClip: {fileID: 8300000, guid: 16df19703bb5b124aa80accb3108289d, type: 3}
   entryLocalZ: -4
   artifactVoiceVolume: 1
+  extendedInfoClip: {fileID: 0}
+  extendedInfoOfferClip: {fileID: 0}
+  extendedInfoWindow: 15
   showRealFakeColors: 1
+  soundBeacons: 0
   beaconClip: {fileID: 0}
   beaconPulseGap: 1
   beaconOffsetB: 0.2
@@ -8660,15 +9038,19 @@ MonoBehaviour:
   beaconVolume: 0.5
   beaconMinDistance: 1
   beaconMaxDistance: 20
+  ambienceClip: {fileID: 8300000, guid: 1222ce89871416d48a38fb81827e0fdd, type: 3}
+  ambienceVolume: 0.3
+  roomHalfLength: 6
+  duckWhileTalking: 0.3
+  fadeTime: 0.6
   correctClip: {fileID: 0}
   wrongClip: {fileID: 0}
-  touchClip: {fileID: 0}
-  correctHapticAmplitude: 0.8
-  correctHapticDuration: 0.5
-  wrongHapticAmplitude: 0.3
-  wrongHapticDuration: 0.1
-  touchHapticAmplitude: 0.25
-  touchHapticDuration: 0.05
+  wrongVolume: 0.6
+  choiceRegisteredClip: {fileID: 0}
+  resultDelay: 0.2
+  encouragementClip: {fileID: 0}
+  tryAgainClip: {fileID: 0}
+  wrongChoiceCooldown: 1
   onActivated:
     m_PersistentCalls:
       m_Calls: []
@@ -8698,6 +9080,112 @@ Transform:
   - {fileID: 69248770}
   m_Father: {fileID: 336679817}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1134814416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1134814413}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7313959f76467de42b392315b31e6dfc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoomSoundscape
+  volume: 1
+  minDistance: 1.5
+  maxDistance: 40
+  fitToIntro: 1
+  endMargin: 0.5
+  fadeOutWhenIntroEnds: 1
+  fadeOutTime: 1.5
+  repeatAtmosphere: 1
+  atmosphereGap: {x: 6, y: 14}
+  atmosphereVolume: 0.6
+  randomSide: 1
+  duckWhileTalking: 0.25
+  logCues: 1
+  cues:
+  - label: "Uroksen br\xF8ler ude til h\xF8jre"
+    clip: {fileID: 8300000, guid: 15bc3e0aff4899240925089fb952e3bb, type: 3}
+    time: 1.9
+    from: {x: 6, y: 0, z: 5}
+    to: {x: 6, y: 0, z: 5}
+    moveTime: 0
+    volume: 1
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 1
+  - label: "J\xE6gerne lister op p\xE5 venstre side"
+    clip: {fileID: 8300000, guid: c24ea2da56ae47640bee1381b494bbf2, type: 3}
+    time: 4.7
+    from: {x: -3, y: -1.4, z: -2}
+    to: {x: -1, y: -1.4, z: 0.5}
+    moveTime: 0
+    volume: 0.8
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: "J\xE6geren sp\xE6nder buen ved dit venstre \xF8re"
+    clip: {fileID: 8300000, guid: 8521fb1444d614446be57c286507f3c6, type: 3}
+    time: 6.6
+    from: {x: -0.6, y: -0.1, z: 0.2}
+    to: {x: -0.6, y: -0.1, z: 0.2}
+    moveTime: 0
+    volume: 0.9
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: "Pilen flyver fra venstre \xF8re over til uroksen"
+    clip: {fileID: 8300000, guid: fc0ee1a14e10c4441849d63623c95461, type: 3}
+    time: 9.4
+    from: {x: -0.6, y: 0, z: 0.2}
+    to: {x: 6, y: 0, z: 4.5}
+    moveTime: 0.8
+    volume: 1
+    spatialBlend: 1
+    doppler: 1
+    atmosphere: 1
+  - label: "Uroksen rammes og vakler v\xE6k"
+    clip: {fileID: 8300000, guid: bd69f74b8bfdc264eb1fa9369d83ea07, type: 3}
+    time: 12.3
+    from: {x: 6, y: 0, z: 4.5}
+    to: {x: 8, y: 0, z: 8}
+    moveTime: 0
+    volume: 1
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: "J\xE6gerne r\xE5ber (ikke i mixet)"
+    clip: {fileID: 8300000, guid: 2b1b5f460dd931643b52ecce51664223, type: 3}
+    time: 14.5
+    from: {x: -2, y: 0, z: 0.5}
+    to: {x: -2, y: 0, z: 0.5}
+    moveTime: 0
+    volume: 0.7
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: Uroksen flygter (ikke i mixet)
+    clip: {fileID: 8300000, guid: e672e1a89ee89d94a8f4ad465dad81a9, type: 3}
+    time: 17
+    from: {x: 8, y: 0, z: 8}
+    to: {x: 10, y: 0, z: 12}
+    moveTime: 0
+    volume: 0.7
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 1
+  - label: "Uroksen g\xE5r i s\xF8en (ikke i mixet)"
+    clip: {fileID: 8300000, guid: 50ab91a6bc260534cbb7fdb5343eb4fe, type: 3}
+    time: 19
+    from: {x: 10, y: -1, z: 12}
+    to: {x: 10, y: -1, z: 12}
+    moveTime: 0
+    volume: 1
+    spatialBlend: 0.9
+    doppler: 0
+    atmosphere: 0
 --- !u!1001 &1135345616
 PrefabInstance:
   m_ObjectHideFlags: 0

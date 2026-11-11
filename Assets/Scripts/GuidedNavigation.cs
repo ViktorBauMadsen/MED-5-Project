@@ -49,11 +49,19 @@ public class GuidedNavigation : MonoBehaviour
     [SerializeField, Min(0f)] float standDistance = 0.3f;
     [Tooltip("Stop in the final (empty) room. Empty = one room-spacing after the last artifact room.")]
     [SerializeField] Transform finalStop;
+    [Tooltip("The game moves the player: after the tutorial to the first artifact, and after each correct choice to the next room.")]
+    [SerializeField] bool autoTeleport = true;
+    [Tooltip("Seconds after a correct choice (and after anything the narrator says then) before the automatic teleport.")]
+    [SerializeField, Min(0f)] float autoTeleportDelay = 1.5f;
+    [Tooltip("Let the player teleport with the stick (W / S on the keyboard) too. Off = only the game moves the player.")]
+    [SerializeField] bool manualTeleport = false;
     [Tooltip("How far (0..1) the stick must be pushed to teleport. It must return near the center before the next teleport.")]
     [SerializeField, Range(0.3f, 1f)] float stickThreshold = 0.7f;
     [SerializeField] bool allowTeleportBack = true;
     [Tooltip("Turn the player to face along the path after each teleport.")]
     [SerializeField] bool faceForwardOnTeleport = true;
+    [Tooltip("Play a sound when teleporting (off: only the haptic buzz).")]
+    [SerializeField] bool teleportSound = false;
     [Tooltip("Played at the new position. A placeholder whoosh is used if empty.")]
     [SerializeField] AudioClip teleportClip;
     [SerializeField, Range(0f, 1f)] float teleportVolume = 0.5f;
@@ -150,6 +158,7 @@ public class GuidedNavigation : MonoBehaviour
         initialized = true;
         Apply();
         BuildStops();
+        StartCoroutine(AutoTeleportToFirstRoom());
 
         if (recenterOnStart)
         {
@@ -164,6 +173,9 @@ public class GuidedNavigation : MonoBehaviour
     {
         foreach (var subsystem in inputSubsystems)
             subsystem.trackingOriginUpdated -= OnTrackingOriginUpdated;
+        foreach (var stop in stops)
+            if (stop.room != null)
+                stop.room.onSolved.RemoveListener(OnRoomSolved);
     }
 
     // Fired when the player uses the headset's own recenter (e.g. holding the Meta button on Quest).
@@ -376,7 +388,7 @@ public class GuidedNavigation : MonoBehaviour
 
     void Update()
     {
-        if (!initialized || locomotion != Locomotion.TeleportStops || controls == null)
+        if (!initialized || locomotion != Locomotion.TeleportStops || controls == null || !manualTeleport)
             return;
 
         // Either stick in guided mode; only the left one in free mode (the right one turns / aims the normal teleport there).
@@ -426,7 +438,55 @@ public class GuidedNavigation : MonoBehaviour
             stops.Add((transform.TransformPoint(new Vector3(0f, local.y, local.z)), null));
         }
         CurrentStop = 0;
+
+        foreach (var r in rooms)
+        {
+            r.room.onSolved.RemoveListener(OnRoomSolved);
+            r.room.onSolved.AddListener(OnRoomSolved);
+        }
     }
+
+    // Automatic teleport: when a room is solved, move on to the stop after that room's stop.
+    void OnRoomSolved()
+    {
+        if (!autoTeleport || locomotion != Locomotion.TeleportStops)
+            return;
+        // The room that was just solved = the solved room with the highest stop that we haven't left yet.
+        for (int i = stops.Count - 1; i >= 0; i--)
+        {
+            var room = stops[i].room;
+            if (room != null && room.IsSolved && i >= CurrentStop)
+            {
+                StartCoroutine(AutoTeleportAfterSolve(i + 1));
+                return;
+            }
+        }
+    }
+
+    IEnumerator AutoTeleportAfterSolve(int target)
+    {
+        yield return new WaitForSeconds(autoTeleportDelay);
+        while (narrator != null && narrator.IsSpeaking)
+            yield return null; // e.g. "Godt gået!"
+        if (CurrentStop < target)
+            TeleportTo(target);
+    }
+
+    // After the game intro (and the tutorial, which normally does this itself), move to the first artifact.
+    IEnumerator AutoTeleportToFirstRoom()
+    {
+        yield return null; // let the narrator and tutorial start first
+        var tutorial = FindAnyObjectByType<ControllerTutorial>();
+        while ((narrator != null && narrator.IsGameIntroPlaying) || (tutorial != null && tutorial.IsRunning))
+            yield return null;
+        if (AutoTeleport && CurrentStop == 0 && stops.Count > 1)
+            TeleportTo(1);
+    }
+
+    public bool AutoTeleport => autoTeleport && locomotion == Locomotion.TeleportStops;
+
+    // Teleports to the next stop (used by the tutorial's automatic step).
+    public void TeleportForward() => TeleportTo(CurrentStop + 1);
 
     void WarnIfOutOfReach(ArtifactRoom room, Vector3 stop)
     {
@@ -501,7 +561,8 @@ public class GuidedNavigation : MonoBehaviour
         lockedRigX = RigX();
         CurrentStop = index;
 
-        AudioSource.PlayClipAtPoint(teleportClip, head.position, teleportVolume);
+        if (teleportSound)
+            AudioSource.PlayClipAtPoint(teleportClip, head.position, teleportVolume);
         if (controls != null)
             controls.HapticBoth(controls.TeleportHaptic);
         Teleported?.Invoke();

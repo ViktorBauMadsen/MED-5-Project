@@ -22,6 +22,15 @@ public class ControllerTutorial : MonoBehaviour
     [SerializeField] AudioClip teleportPrompt;
     [Tooltip("Optional, after the last step.")]
     [SerializeField] AudioClip donePrompt;
+    [Tooltip("Side-button controls: e.g. \"Tryk på knappen på siden af hver controller for at lytte til venstre og højre.\"")]
+    [SerializeField] AudioClip listenPrompt;
+    [Tooltip("Side-button controls: e.g. \"Tryk nu på knappen bag på controlleren med pegefingeren for at vælge.\"")]
+    [SerializeField] AudioClip choosePrompt;
+    [Tooltip("Side-button controls: the practice sound played from the left / right when a side button is pressed. " +
+             "A placeholder hum is used if empty.")]
+    [SerializeField] AudioClip practiceListenClip;
+    [Tooltip("Side-button controls: how far (m) to the side of the head the practice sound plays.")]
+    [SerializeField] float practiceSideDistance = 0.8f;
     [Tooltip("A step's prompt is repeated after this many seconds without progress.")]
     [SerializeField, Min(3f)] float repeatPromptAfter = 12f;
 
@@ -89,7 +98,109 @@ public class ControllerTutorial : MonoBehaviour
         var cam = Camera.main;
         while (cam == null) { yield return null; cam = Camera.main; }
 
-        // Steps 1 + 2: reach the practice object, then press.
+        if (controls.UsesSideButtons)
+            yield return SideButtonSteps(cam.transform);
+        else
+            yield return ReachAndPressSteps(cam);
+
+        // Step 3: teleport to the first artifact (only with teleport locomotion).
+        if (navigation != null)
+        {
+            navigation.TeleportBlocked = false;
+            if (navigation.AutoTeleport)
+            {
+                // The game moves the player to the first artifact by itself.
+                if (navigation.CurrentStop == 0)
+                    navigation.TeleportForward();
+            }
+            else if (navigation.LocomotionMode == GuidedNavigation.Locomotion.TeleportStops && !skipped)
+            {
+                navigation.Teleported += OnTeleported;
+                float nextPrompt = 0f;
+                while (!teleported && !skipped)
+                {
+                    if (Time.time >= nextPrompt)
+                    {
+                        Say(teleportPrompt);
+                        nextPrompt = Time.time + repeatPromptAfter;
+                    }
+                    yield return null;
+                }
+                navigation.Teleported -= OnTeleported;
+            }
+        }
+
+        if (!skipped && donePrompt != null)
+        {
+            Say(donePrompt);
+            yield return null;
+            while (narrator != null && narrator.IsSpeaking)
+                yield return null;
+        }
+        Finish();
+    }
+
+    // Side-button controls: 1. press each side button (a practice sound plays from that side),
+    // 2. press a top-back button (success). No reaching.
+    IEnumerator SideButtonSteps(Transform head)
+    {
+        if (practiceListenClip == null) practiceListenClip = PlaceholderAudio.Hum;
+        var heard = new bool[2];
+        bool chose = false;
+        void Listen(Hand hand)
+        {
+            heard[(int)hand] = true;
+            var side = navigation != null ? navigation.transform.right : head.right;
+            var pos = head.position + side * (hand == Hand.Left ? -practiceSideDistance : practiceSideDistance);
+            AudioSource.PlayClipAtPoint(practiceListenClip, pos, 0.8f);
+            controls.Haptic(hand, controls.ListenHaptic);
+        }
+        void Choose(Hand hand)
+        {
+            if (!heard[0] || !heard[1]) { controls.Haptic(hand, controls.NotYetHaptic); return; }
+            chose = true;
+            AudioSource.PlayClipAtPoint(PlaceholderAudio.Press, head.position + head.forward * 0.5f, 0.8f);
+            controls.Haptic(hand, controls.CorrectHaptic);
+        }
+        var listen = new System.Action<Hand>(Listen);
+        var choose = new System.Action<Hand>(Choose);
+        controls.ListenPressed += listen;
+        controls.ChoosePressed += choose;
+        sideHandlers = (listen, choose);
+
+        float nextPrompt = 0f;
+        while (!(heard[0] && heard[1]) && !skipped)
+        {
+            if (Time.time >= nextPrompt) { Say(listenPrompt); nextPrompt = Time.time + repeatPromptAfter; }
+            yield return null;
+        }
+        nextPrompt = 0f;
+        while (!chose && !skipped)
+        {
+            if (Time.time >= nextPrompt) { Say(choosePrompt); nextPrompt = Time.time + repeatPromptAfter; }
+            yield return null;
+        }
+        RemoveSideHandlers();
+        if (!skipped)
+        {
+            AudioSource.PlayClipAtPoint(successClip, head.position + head.forward * 0.5f);
+            yield return new WaitForSeconds(successClip != null ? successClip.length : 0.5f);
+        }
+    }
+
+    (System.Action<Hand> listen, System.Action<Hand> choose)? sideHandlers;
+
+    void RemoveSideHandlers()
+    {
+        if (sideHandlers == null || controls == null) return;
+        controls.ListenPressed -= sideHandlers.Value.listen;
+        controls.ChoosePressed -= sideHandlers.Value.choose;
+        sideHandlers = null;
+    }
+
+    // Reach controls: 1. reach the practice object, 2. press while on it.
+    IEnumerator ReachAndPressSteps(Camera cam)
+    {
         SpawnPractice(cam.transform);
         controls.MainPressed += OnMainPressed;
         float nextPrompt = 0f;
@@ -118,36 +229,6 @@ public class ControllerTutorial : MonoBehaviour
         }
         if (!skipped)
             yield return new WaitForSeconds(successClip != null ? successClip.length : 0.5f);
-
-        // Step 3: teleport to the first artifact (only with teleport locomotion).
-        if (navigation != null)
-        {
-            navigation.TeleportBlocked = false;
-            if (navigation.LocomotionMode == GuidedNavigation.Locomotion.TeleportStops && !skipped)
-            {
-                navigation.Teleported += OnTeleported;
-                nextPrompt = 0f;
-                while (!teleported && !skipped)
-                {
-                    if (Time.time >= nextPrompt)
-                    {
-                        Say(teleportPrompt);
-                        nextPrompt = Time.time + repeatPromptAfter;
-                    }
-                    yield return null;
-                }
-                navigation.Teleported -= OnTeleported;
-            }
-        }
-
-        if (!skipped && donePrompt != null)
-        {
-            Say(donePrompt);
-            yield return null;
-            while (narrator != null && narrator.IsSpeaking)
-                yield return null;
-        }
-        Finish();
     }
 
     void Finish()
@@ -158,6 +239,7 @@ public class ControllerTutorial : MonoBehaviour
         if (narrator != null) narrator.HoldRoomIntros = false; // the room intro now plays (after donePrompt)
         if (navigation != null) navigation.TeleportBlocked = false;
         if (controls != null) controls.MainPressed -= OnMainPressed;
+        RemoveSideHandlers();
         if (practice != null) Destroy(practice);
     }
 
@@ -226,6 +308,20 @@ public class ControllerTutorial : MonoBehaviour
     {
         if (practice == null || reach[(int)hand] < 0)
             return;
+        PressPractice(hand);
+    }
+
+    // Desktop playtest: a mouse click counts as reaching + pressing the practice object. False if it isn't out.
+    public bool PressPracticeFromDesktop(Hand hand)
+    {
+        if (!IsRunning || practice == null || pressedOnPractice)
+            return false;
+        PressPractice(hand);
+        return true;
+    }
+
+    void PressPractice(Hand hand)
+    {
         pressedOnPractice = true;
         AudioSource.PlayClipAtPoint(PlaceholderAudio.Press, practice.transform.position, 0.8f);
         controls.Haptic(hand, controls.CorrectHaptic);

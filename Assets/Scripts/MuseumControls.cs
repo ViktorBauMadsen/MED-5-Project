@@ -41,13 +41,17 @@ public class MuseumControls : MonoBehaviour
 {
     public enum ArtifactControlScheme
     {
+        SideListenTopChoose,        // per hand: side button (grip) = hear that side's artifact, top-back button (trigger) = choose it
         OneButton,                  // reach toward an artifact to hear it; trigger or grip chooses it
         GripToHoldTriggerToChoose,  // old scheme: hold grip = pick up + listen, trigger while holding = choose
     }
 
-    [Tooltip("OneButton: reach toward an artifact to hear it, press trigger or grip to choose it.\n" +
+    [Tooltip("SideListenTopChoose (default): no reaching. Left controller = left artifact, right controller = right artifact. " +
+             "Side button (grip) = hear its description (again, from the start; the other one stops), " +
+             "top-back button (trigger) = choose it.\n" +
+             "OneButton: reach toward an artifact to hear it, press trigger or grip to choose it.\n" +
              "GripToHoldTriggerToChoose: the previous scheme (hold grip = pick up + listen, trigger while holding = choose).")]
-    [SerializeField] ArtifactControlScheme artifactControls = ArtifactControlScheme.OneButton;
+    [SerializeField] ArtifactControlScheme artifactControls = ArtifactControlScheme.SideListenTopChoose;
 
     [Header("Reach")]
     [Tooltip("A hand stays 'on' an artifact until it is this much further away than the reach radius (stops on/off flicker at the edge).")]
@@ -60,6 +64,12 @@ public class MuseumControls : MonoBehaviour
     [SerializeField] InputAction rightMainButton = new InputAction("Right Main Button", InputActionType.Button);
     [SerializeField] InputAction leftStick = new InputAction("Left Stick", InputActionType.Value, expectedControlType: "Vector2");
     [SerializeField] InputAction rightStick = new InputAction("Right Stick", InputActionType.Value, expectedControlType: "Vector2");
+    [Tooltip("SideListenTopChoose: side button (grip) of each controller.")]
+    [SerializeField] InputAction leftListenButton = new InputAction("Left Listen (grip)", InputActionType.Button);
+    [SerializeField] InputAction rightListenButton = new InputAction("Right Listen (grip)", InputActionType.Button);
+    [Tooltip("SideListenTopChoose: top-back button (trigger) of each controller.")]
+    [SerializeField] InputAction leftChooseButton = new InputAction("Left Choose (trigger)", InputActionType.Button);
+    [SerializeField] InputAction rightChooseButton = new InputAction("Right Choose (trigger)", InputActionType.Button);
 
     [Header("Feedback when a hand comes within reach of something")]
     [Tooltip("Played where the hand reached. A placeholder click is used if empty.")]
@@ -78,6 +88,10 @@ public class MuseumControls : MonoBehaviour
     [SerializeField] HapticPattern wrongHaptic = new HapticPattern(0.3f, 0.2f);
     [Tooltip("Teleported to the next / previous stop.")]
     [SerializeField] HapticPattern teleportHaptic = new HapticPattern(0.35f, 0.1f);
+    [Tooltip("A side button started a description (felt in that hand).")]
+    [SerializeField] HapticPattern listenHaptic = new HapticPattern(0.2f, 0.05f);
+    [Tooltip("A button was pressed but isn't allowed yet (e.g. during the story): two soft taps.")]
+    [SerializeField] HapticPattern notYetHaptic = new HapticPattern(0.15f, 0.04f, 2, 0.07f);
 
     [Header("Proximity guide: ticks faster + stronger the closer a hand gets to an artifact")]
     [SerializeField] bool proximityGuide = true;
@@ -100,12 +114,18 @@ public class MuseumControls : MonoBehaviour
     public HapticPattern CorrectHaptic => correctHaptic;
     public HapticPattern WrongHaptic => wrongHaptic;
     public HapticPattern TeleportHaptic => teleportHaptic;
+    public HapticPattern ListenHaptic => listenHaptic;
+    public HapticPattern NotYetHaptic => notYetHaptic;
+    public bool UsesSideButtons => artifactControls == ArtifactControlScheme.SideListenTopChoose;
 
     MuseumNarrator narrator;
     readonly float[] nextGuidePulse = new float[2];
 
     // Fired when trigger or grip is pressed on a controller.
     public event Action<Hand> MainPressed;
+    // SideListenTopChoose: side button (grip) / top-back button (trigger) of that hand.
+    public event Action<Hand> ListenPressed;
+    public event Action<Hand> ChoosePressed;
 
     readonly NearFarInteractor[] interactors = new NearFarInteractor[2];
     readonly HapticImpulsePlayer[] haptics = new HapticImpulsePlayer[2];
@@ -165,26 +185,47 @@ public class MuseumControls : MonoBehaviour
                 .With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
         }
 
+        if (leftListenButton.bindings.Count == 0) leftListenButton.AddBinding("<XRController>{LeftHand}/gripPressed");
+        if (rightListenButton.bindings.Count == 0) rightListenButton.AddBinding("<XRController>{RightHand}/gripPressed");
+        if (leftChooseButton.bindings.Count == 0) leftChooseButton.AddBinding("<XRController>{LeftHand}/triggerPressed");
+        if (rightChooseButton.bindings.Count == 0) rightChooseButton.AddBinding("<XRController>{RightHand}/triggerPressed");
+
         leftMainButton.performed += OnLeftMain;
         rightMainButton.performed += OnRightMain;
-        leftMainButton.Enable();
-        rightMainButton.Enable();
-        leftStick.Enable();
-        rightStick.Enable();
+        leftListenButton.performed += OnLeftListen;
+        rightListenButton.performed += OnRightListen;
+        leftChooseButton.performed += OnLeftChoose;
+        rightChooseButton.performed += OnRightChoose;
+        foreach (var a in AllActions()) a.Enable();
     }
 
     void OnDisable()
     {
         leftMainButton.performed -= OnLeftMain;
         rightMainButton.performed -= OnRightMain;
-        leftMainButton.Disable();
-        rightMainButton.Disable();
-        leftStick.Disable();
-        rightStick.Disable();
+        leftListenButton.performed -= OnLeftListen;
+        rightListenButton.performed -= OnRightListen;
+        leftChooseButton.performed -= OnLeftChoose;
+        rightChooseButton.performed -= OnRightChoose;
+        foreach (var a in AllActions()) a.Disable();
     }
+
+    IEnumerable<InputAction> AllActions() => new[]
+    {
+        leftMainButton, rightMainButton, leftStick, rightStick,
+        leftListenButton, rightListenButton, leftChooseButton, rightChooseButton,
+    };
 
     void OnLeftMain(InputAction.CallbackContext _) => MainPressed?.Invoke(Hand.Left);
     void OnRightMain(InputAction.CallbackContext _) => MainPressed?.Invoke(Hand.Right);
+    void OnLeftListen(InputAction.CallbackContext _) => ListenPressed?.Invoke(Hand.Left);
+    void OnRightListen(InputAction.CallbackContext _) => ListenPressed?.Invoke(Hand.Right);
+    void OnLeftChoose(InputAction.CallbackContext _) => ChoosePressed?.Invoke(Hand.Left);
+    void OnRightChoose(InputAction.CallbackContext _) => ChoosePressed?.Invoke(Hand.Right);
+
+    // Desktop playtest: act as if that button was pressed.
+    public void SimulateListen(Hand hand) => ListenPressed?.Invoke(hand);
+    public void SimulateChoose(Hand hand) => ChoosePressed?.Invoke(hand);
 
     public Vector2 Stick(Hand hand) => (hand == Hand.Left ? leftStick : rightStick).ReadValue<Vector2>();
 

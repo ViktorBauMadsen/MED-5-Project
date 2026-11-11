@@ -31,8 +31,12 @@ public class MuseumNarrator : MonoBehaviour
     public bool IsSpeaking => sequence != null || (source != null && source.isPlaying);
     // Fired when the narrator starts talking, so artifact voices can stop (no two voices at once).
     public event Action SpeechStarted;
+    // Fired when the player skips a narration clip (story sound effects stop with it).
+    public event Action Skipped;
     // Set while something (e.g. the controller tutorial) must finish before room intros may start.
     public bool HoldRoomIntros { get; set; }
+    // The clip being spoken right now (the original asset, not the leveled copy), or null.
+    public AudioClip CurrentClip { get; private set; }
 
     AudioSource source;
     Coroutine sequence;
@@ -76,7 +80,10 @@ public class MuseumNarrator : MonoBehaviour
     public void SkipCurrentClip()
     {
         if (source != null && source.isPlaying)
+        {
             source.Stop();
+            Skipped?.Invoke();
+        }
     }
 
     void Start()
@@ -133,8 +140,10 @@ public class MuseumNarrator : MonoBehaviour
             if (clip == null) continue;
             source.clip = AudioLevel.Leveled(clip);
             source.Play();
+            CurrentClip = clip;
             while (source.isPlaying)
                 yield return null;
+            CurrentClip = null;
         }
         sequence = null;
     }
@@ -160,6 +169,7 @@ public class MuseumNarrator : MonoBehaviour
         if (sequence != null)
             StopCoroutine(sequence);
         sequence = null;
+        CurrentClip = null;
         source.Stop();
     }
 }

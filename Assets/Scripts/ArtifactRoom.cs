@@ -121,6 +121,13 @@ public class ArtifactRoom : MonoBehaviour
 
     public bool IsActive { get; private set; }
     public bool IsSolved { get; private set; }
+    // Fired when the artifact intro starts (story sound effects in RoomSoundscape are timed from here).
+    public event System.Action IntroStarted;
+    public AudioClip ArtifactIntroClip => artifactIntroClip;
+    // True once the room's story has been told (choices are ignored before that). Always true without a narrator.
+    public bool StoryFinished { get; private set; }
+    // The narrator or one of this room's artifact descriptions is speaking.
+    public bool IsTalking => IsAnyVoicePlaying() || (narrator != null && narrator.IsSpeaking);
 
     XRBaseInteractable correct;
     AudioSource beaconA;
@@ -180,6 +187,8 @@ public class ArtifactRoom : MonoBehaviour
         controls = MuseumControls.Get();
         navigation = FindAnyObjectByType<GuidedNavigation>();
         controls.MainPressed += OnMainPressed;
+        controls.ListenPressed += OnListenPressed;
+        controls.ChoosePressed += OnChoosePressed;
         if (narrator != null) narrator.SpeechStarted += OnNarratorSpeaks;
         if (navigation != null) navigation.Teleported += OnPlayerTeleported;
         ApplyControlScheme();
@@ -194,7 +203,12 @@ public class ArtifactRoom : MonoBehaviour
     {
         if (previousRoom != null)
             previousRoom.onSolved.RemoveListener(Activate);
-        if (controls != null) controls.MainPressed -= OnMainPressed;
+        if (controls != null)
+        {
+            controls.MainPressed -= OnMainPressed;
+            controls.ListenPressed -= OnListenPressed;
+            controls.ChoosePressed -= OnChoosePressed;
+        }
         if (narrator != null) narrator.SpeechStarted -= OnNarratorSpeaks;
         if (navigation != null) navigation.Teleported -= OnPlayerTeleported;
     }
@@ -290,11 +304,12 @@ public class ArtifactRoom : MonoBehaviour
 
     void Update()
     {
-        if (controls != null && grabBlocked != (controls.ArtifactControls == MuseumControls.ArtifactControlScheme.OneButton))
+        if (controls != null && grabBlocked != (controls.ArtifactControls != MuseumControls.ArtifactControlScheme.GripToHoldTriggerToChoose))
             ApplyControlScheme();
 
         UpdateEntryIntro();
-        UpdateReach();
+        if (controls == null || !controls.UsesSideButtons)
+            UpdateReach(); // side-button scheme: no reaching, the buttons pick the artifact
         UpdatePendingDescription();
         UpdateExtendedInfoOffer();
         UpdateBackgroundAudio();
@@ -310,6 +325,17 @@ public class ArtifactRoom : MonoBehaviour
             return;
         introPlayed = true;
         narrator.PlaySequence(artifactIntroClip, narrator.RoomIntroClip);
+        IntroStarted?.Invoke();
+        StartCoroutine(WaitForStoryToEnd());
+    }
+
+    // Choosing is locked until the story (artifact intro + room intro) is over, or skipped.
+    IEnumerator WaitForStoryToEnd()
+    {
+        yield return null; // the narrator starts on the next frame
+        while (narrator != null && narrator.IsSpeaking)
+            yield return null;
+        StoryFinished = true;
     }
 
     // Tracks which artifact each hand is within reach of; a new one = click + buzz (+ its description in OneButton).
@@ -354,8 +380,8 @@ public class ArtifactRoom : MonoBehaviour
     {
         if (!descriptionPending || !IsActive)
             return;
-        if (narrator != null && narrator.IsSpeaking)
-            return;
+        if (narrator != null && (narrator.IsSpeaking || !StoryFinished))
+            return; // descriptions only after the room's story has been told
         descriptionPending = false;
         int index = describing == artifactA ? 0 : 1;
         if (reach[0] == index || reach[1] == index)
@@ -373,6 +399,70 @@ public class ArtifactRoom : MonoBehaviour
         if (voice.clip != null)
             voice.Play(); // always from the start
         describing = artifact;
+    }
+
+    // The artifact on the player's left / right (looking along the path), whatever A and B are called.
+    public XRBaseInteractable SideArtifact(Hand hand)
+    {
+        if (artifactA == null || artifactB == null)
+            return artifactA != null ? artifactA : artifactB;
+        bool aIsLeft = transform.InverseTransformPoint(artifactA.transform.position).x
+                     <= transform.InverseTransformPoint(artifactB.transform.position).x;
+        return (hand == Hand.Left) == aIsLeft ? artifactA : artifactB;
+    }
+
+    // SideListenTopChoose: side button = hear that side's artifact (from the start; the other one stops).
+    void OnListenPressed(Hand hand)
+    {
+        if (controls == null || !controls.UsesSideButtons || !IsActive || IsSolved)
+            return;
+        if (!StoryFinished && narrator != null)
+        {
+            controls.Haptic(hand, controls.NotYetHaptic); // still telling the story
+            return;
+        }
+        if (narrator != null && narrator.IsSpeaking)
+            narrator.Stop(); // e.g. "try again" / encouragement: the player wants to listen now
+        var artifact = SideArtifact(hand);
+        PlayDescription(artifact);
+        controls.Haptic(hand, controls.ListenHaptic);
+    }
+
+    // SideListenTopChoose: top-back button = choose that side's artifact.
+    void OnChoosePressed(Hand hand)
+    {
+        if (controls == null || !controls.UsesSideButtons || !IsActive || IsSolved)
+            return;
+        if (!StoryFinished && narrator != null)
+        {
+            controls.Haptic(hand, controls.NotYetHaptic);
+            return;
+        }
+        Choose(SideArtifact(hand), hand);
+    }
+
+    // Desktop playtest (DesktopPlaytest): 0 = left artifact, 1 = right artifact.
+    // Returns what happened, for the desktop help box.
+    public string DescribeFromDesktop(int index)
+    {
+        if (!IsActive) return $"{name} is not active";
+        if (!StoryFinished && narrator != null) return "Wait: the story is still being told";
+        var artifact = SideArtifact(index == 0 ? Hand.Left : Hand.Right);
+        if (artifact == null) return $"{name}: no {(index == 0 ? "left" : "right")} artifact";
+        var clip = artifact == correct ? realClip : fakeClip;
+        if (clip == null) return $"{name}: no {(artifact == correct ? "Korrekt" : "Falsk")} clip assigned";
+        if (narrator != null) narrator.Stop(); // like picking it up: the description interrupts the room narration
+        PlayDescription(artifact);
+        var voice = VoiceOf(artifact);
+        return voice != null && voice.isPlaying
+            ? $"Playing {artifact.name} ({clip.name})"
+            : $"{artifact.name}: description didn't start (narrator still talking?)";
+    }
+
+    public void ChooseFromDesktop(int index)
+    {
+        var hand = index == 0 ? Hand.Left : Hand.Right;
+        Choose(SideArtifact(hand), hand);
     }
 
     AudioSource VoiceOf(XRBaseInteractable artifact) => artifact == artifactA ? voiceA : artifact == artifactB ? voiceB : null;
@@ -406,7 +496,7 @@ public class ArtifactRoom : MonoBehaviour
                 inRoom = Mathf.Abs(transform.InverseTransformPoint(cam.transform.position).z) <= roomHalfLength;
             ambienceFade = Mathf.MoveTowards(ambienceFade, inRoom ? 1f : 0f, step);
             ambience.volume = ambienceVolume * duck * ambienceFade;
-            if (ambienceFade > 0f && !ambience.isPlaying) ambience.Play();
+            if (ambienceFade > 0f && !ambience.isPlaying && ambience.isActiveAndEnabled) ambience.Play();
             else if (ambienceFade <= 0f && ambience.isPlaying) ambience.Stop();
         }
     }
@@ -455,7 +545,11 @@ public class ArtifactRoom : MonoBehaviour
     {
         if (ambienceClip == null)
             return null;
-        var host = display != null ? display : gameObject;
+        // On its own child at the display's position: the display is hidden after solving (a disabled source can't play),
+        // but the ambience keeps playing while the player is still in the room.
+        var host = new GameObject("Ambience");
+        host.transform.SetParent(transform, false);
+        if (display != null) host.transform.position = display.transform.position;
         var source = host.AddComponent<AudioSource>();
         source.clip = ambienceClip;
         source.loop = true;
@@ -509,11 +603,11 @@ public class ArtifactRoom : MonoBehaviour
         }
     }
 
-    // OneButton: artifacts can't be grabbed (grip is a "choose" button like the trigger).
+    // OneButton / SideListenTopChoose: artifacts can't be grabbed (grip is a button with its own meaning).
     // Grip scheme: normal XRI grabbing.
     void ApplyControlScheme()
     {
-        bool block = controls != null && controls.ArtifactControls == MuseumControls.ArtifactControlScheme.OneButton;
+        bool block = controls != null && controls.ArtifactControls != MuseumControls.ArtifactControlScheme.GripToHoldTriggerToChoose;
         foreach (var artifact in new[] { artifactA, artifactB })
         {
             if (artifact == null) continue;
@@ -634,6 +728,8 @@ public class ArtifactRoom : MonoBehaviour
     {
         if (chosen == null || IsSolved || !IsActive || choosing || Time.time < nextChoiceTime)
             return;
+        if (!StoryFinished && narrator != null)
+            return; // still telling the story: listen first
         StartCoroutine(ChooseRoutine(chosen, hand));
     }
 
