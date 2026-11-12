@@ -187,3 +187,30 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   past the intro and got faded; now scale = min over cues of (available - clip length) / time, so each whole clip ends
   before the intro does. (2) It was ~16 m away (log rolloff -> ~10 % volume): moved to (5, -1, 7), blend 0.7, and
   `RoomSoundscape.minDistance` default 1.5 -> 3 m (set by the setup menu). Re-run **MED5 > Set Up Story Sounds**.
+- 2026-11-12: Bug fix: no proximity haptics in the SideListenTopChoose scheme (ArtifactRoom only called `Guide()` in the
+  reach schemes; the buzz the user felt "near the head" was XRI's own SimpleHapticFeedback hover haptic on the big 0.5 m
+  grab sphere). New `MuseumControls.SideGuide()`: while a room waits for a choice, the LEFT controller pulses toward the
+  left artifact and the RIGHT toward the right one (distance hand -> that artifact's colliders): faint + slow at/after
+  `sideGuideRange` 1.2 m, faster + stronger closer in (`sideGuideCurve`), near-continuous buzz when touching. Runs during
+  narration too (`pauseSideGuideWhileNarrating` off). `muteXriHaptics` (default on) disables the rig's SimpleHapticFeedback.
+  User: vibration must be VERY obvious. Defaults raised: far = amplitude 0.55, 0.15 s pulses every 0.5 s; close = 1.0,
+  0.08 s pulses every 0.06 s (steady buzz when touching); linear curve. Not yet saved in the scene, so code defaults apply.
+- 2026-11-12: ROOT CAUSE of "no vibration at all" (also the old correct/wrong pulses): the Starter Assets controllers start
+  INACTIVE (XRInputModalityManager enables them once tracked) and `GetComponentInParent<HapticImpulsePlayer>()` skips
+  inactive objects, so `MuseumControls.haptics[]` stayed null for the whole session. Now `GetComponentInParent(true)`.
+  All haptics go through `MuseumControls.SendImpulse()`, which sends via the HapticImpulsePlayer AND directly to the
+  `UnityEngine.XR.InputDevices` device of that hand (`XRNode.LeftHand/RightHand`). `logHaptics` writes the path used
+  ("[MuseumControls] Left controller vibration: ...") when it changes. Context menu **Test Vibration (both controllers)**
+  on the MuseumControls component (Play mode) = 0.5 s full buzz.
+- 2026-11-12: Side guide changed after playtest (user: wants the vibration STRENGTH to follow distance, continuous, not
+  pulses/waves): one steady buzz, re-sent every `sideGuideRefresh` 0.05 s with 0.1 s impulses (overlap = no gaps),
+  amplitude `sideGuideFarStrength` 0.15 (at/after `sideGuideRange` 1.2 m) -> `sideGuideNearStrength` 1.0 when touching.
+  Pulse interval/duration fields removed.
+- 2026-11-12: Side guide too strong (user felt it already at the game intro, before the first teleport): it now only runs
+  once the room's intro has started (`ArtifactRoom.introPlayed`, i.e. the player has arrived). Ramp: `sideGuideFarStrength`
+  0.03 beyond `sideGuideRange` 0.7 m, `sideGuideRampCurve` 3 (stays weak most of the way, shoots up close to the artifact).
+  User: drop-off 4x stronger -> `sideGuideRampCurve` 3 -> 12 (range 0.7 m kept): ~0.08 at 15 cm, ~0.18 at 10 cm,
+  ~0.43 at 5 cm, 1.0 touching.
+- 2026-11-12: Side guide threshold (user still felt a faint buzz far away): `sideGuideRange` 0.7 m is now a hard cutoff,
+  no vibration at all beyond it; `sideGuideFarStrength` default 0 (fades in from nothing); buzzes below
+  `sideGuideMinFelt` 0.02 aren't sent (with curve 12 the buzz is effectively felt from ~20 cm).

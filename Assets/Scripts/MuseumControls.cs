@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.XR.Interaction.Toolkit.Feedback;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Interactors.Casters;
@@ -106,6 +107,33 @@ public class MuseumControls : MonoBehaviour
     [SerializeField, Min(0.01f)] float guidePulseDuration = 0.03f;
     [Tooltip("No ticking while the narrator talks (hands resting at the sides would otherwise buzz through the story).")]
     [SerializeField] bool pauseGuideWhileNarrating = true;
+
+    [Header("Side guide (SideListenTopChoose): each controller buzzes toward ITS artifact (left = left, right = right)")]
+    [Tooltip("Always on while a room is waiting for a choice: one CONTINUOUS buzz (no pulses) whose strength follows " +
+             "the distance: weak when the hand is far away, stronger and stronger the closer it gets.")]
+    [SerializeField] bool sideGuide = true;
+    [Tooltip("Threshold (m, hand to artifact surface): further away than this there is NO vibration at all. " +
+             "Inside it the buzz ramps up from the far strength to full strength at the artifact.")]
+    [SerializeField, Min(0.05f)] float sideGuideRange = 0.7f;
+    [Tooltip("Buzz strength right at the threshold (0..1). 0 = fades in from nothing.")]
+    [SerializeField, Range(0f, 1f)] float sideGuideFarStrength = 0f;
+    [Tooltip("Buzzes weaker than this aren't sent at all (the motor would only give a faint rattle).")]
+    [SerializeField, Range(0f, 0.2f)] float sideGuideMinFelt = 0.02f;
+    [Tooltip("Buzz strength when touching the artifact (0..1).")]
+    [SerializeField, Range(0f, 1f)] float sideGuideNearStrength = 1f;
+    [Tooltip("How often (s) the buzz is refreshed. Each refresh lasts longer than this, so they overlap into one steady buzz.")]
+    [SerializeField, Range(0.02f, 0.2f)] float sideGuideRefresh = 0.05f;
+    [Tooltip("Shape of the ramp. 1 = even; higher = stays weak for most of the approach, then shoots up close to the " +
+             "artifact (12: almost nothing until ~15 cm away, ~40 % at 5 cm, full when touching).")]
+    [SerializeField, Range(0.3f, 16f)] float sideGuideRampCurve = 12f;
+    [Tooltip("Pause the side guide while the narrator talks.")]
+    [SerializeField] bool pauseSideGuideWhileNarrating = false;
+
+    [Tooltip("Switch off the XRI Starter Assets' own hover/select vibrations on the controllers (they buzz when the " +
+             "hand's big grab sphere touches random things and get mixed up with the guide).")]
+    [SerializeField] bool muteXriHaptics = true;
+    [Tooltip("Write to the Console which way each controller's vibration goes (once), and every time one fails.")]
+    [SerializeField] bool logHaptics = true;
 
     public ArtifactControlScheme ArtifactControls => artifactControls;
     public float SwitchMargin => switchMargin;
@@ -242,8 +270,18 @@ public class MuseumControls : MonoBehaviour
                   : interactor.handedness == InteractorHandedness.Right ? 1 : -1;
             if (i < 0) continue;
             interactors[i] = interactor;
-            haptics[i] = interactor.GetComponentInParent<HapticImpulsePlayer>();
+            // includeInactive: the controllers start switched OFF (XRInputModalityManager turns them on once tracked),
+            // and a plain GetComponentInParent skips inactive objects, so no haptics were ever found.
+            haptics[i] = interactor.GetComponentInParent<HapticImpulsePlayer>(true);
+            if (haptics[i] == null)
+                haptics[i] = interactor.GetComponentInChildren<HapticImpulsePlayer>(true);
+            if (haptics[i] == null)
+                Debug.LogWarning($"[MuseumControls] No HapticImpulsePlayer found for the {(Hand)i} controller: " +
+                                 "using the XR device directly for vibration.");
         }
+        if (muteXriHaptics)
+            foreach (var feedback in origin.GetComponentsInChildren<SimpleHapticFeedback>(true))
+                feedback.enabled = false;
         rigFound = true;
     }
 
@@ -332,12 +370,11 @@ public class MuseumControls : MonoBehaviour
     {
         FindRig();
         int i = (int)hand;
-        var player = haptics[i];
-        if (player == null || pattern.amplitude <= 0f || pattern.duration <= 0f)
+        if (pattern.amplitude <= 0f || pattern.duration <= 0f)
             return;
         if (hapticRoutines[i] != null)
             StopCoroutine(hapticRoutines[i]);
-        hapticRoutines[i] = StartCoroutine(PlayPattern(i, player, pattern));
+        hapticRoutines[i] = StartCoroutine(PlayPattern(i, pattern));
     }
 
     public void HapticBoth(HapticPattern pattern)
@@ -346,16 +383,51 @@ public class MuseumControls : MonoBehaviour
         Haptic(Hand.Right, pattern);
     }
 
-    IEnumerator PlayPattern(int hand, HapticImpulsePlayer player, HapticPattern pattern)
+    IEnumerator PlayPattern(int hand, HapticPattern pattern)
     {
         for (int n = 0; n < Mathf.Max(1, pattern.pulses); n++)
         {
-            if (player == null) break;
-            player.SendHapticImpulse(pattern.amplitude, pattern.duration);
+            SendImpulse(hand, pattern.amplitude, pattern.duration);
             yield return new WaitForSeconds(pattern.duration + pattern.gap);
         }
         hapticRoutines[hand] = null; // free for the proximity guide again
     }
+
+    readonly string[] loggedHapticPath = new string[2];
+
+    // Every vibration goes through here, sent two ways so it reaches the controller whatever the rig setup:
+    // the rig's HapticImpulsePlayer (XRI input action) AND the XR device of that hand directly.
+    // (The same impulse arriving twice just restarts it, so it doesn't feel doubled.)
+    bool SendImpulse(int hand, float amplitude, float duration)
+    {
+        FindRig();
+        amplitude = Mathf.Clamp01(amplitude);
+
+        var player = haptics[hand];
+        bool viaXri = player != null && player.isActiveAndEnabled && player.SendHapticImpulse(amplitude, duration);
+
+        var device = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(
+            hand == 0 ? UnityEngine.XR.XRNode.LeftHand : UnityEngine.XR.XRNode.RightHand);
+        bool viaDevice = device.isValid && device.SendHapticImpulse(0u, amplitude, duration);
+
+        if (logHaptics)
+        {
+            string path = viaXri && viaDevice ? $"XRI + XR device '{device.name}'"
+                        : viaXri ? "XRI HapticImpulsePlayer only"
+                        : viaDevice ? $"XR device '{device.name}' only"
+                        : "FAILED: no controller reachable (not tracked / not connected?)";
+            if (path != loggedHapticPath[hand]) // only when it changes, no spam
+            {
+                Debug.Log($"[MuseumControls] {(Hand)hand} controller vibration: {path}");
+                loggedHapticPath[hand] = path;
+            }
+        }
+        return viaXri || viaDevice;
+    }
+
+    // Right-click the component header in Play mode: one strong buzz on both controllers.
+    [ContextMenu("Test Vibration (both controllers)")]
+    void TestVibration() => HapticBoth(new HapticPattern(1f, 0.5f));
 
     // Proximity guide ("Geiger counter"): call every frame with the hand's distance (m) to the nearest thing it should
     // find. Within `guideRange` outside the reach sphere the controller ticks, slowly and softly far away, faster and
@@ -370,17 +442,42 @@ public class MuseumControls : MonoBehaviour
             nextGuidePulse[i] = 0f; // next time the hand enters the zone, tick right away
             return;
         }
-        if (Time.time < nextGuidePulse[i] || hapticRoutines[i] != null || haptics[i] == null)
+        if (Time.time < nextGuidePulse[i] || hapticRoutines[i] != null)
             return;
 
         float closeness = 1f - beyond / guideRange; // 0 = edge of the zone, 1 = almost in reach
-        haptics[i].SendHapticImpulse(Mathf.Lerp(guideMinAmplitude, guideMaxAmplitude, closeness), guidePulseDuration);
+        SendImpulse(i,Mathf.Lerp(guideMinAmplitude, guideMaxAmplitude, closeness), guidePulseDuration);
         nextGuidePulse[i] = Time.time + Mathf.Lerp(guideSlowInterval, guideFastInterval, closeness);
     }
 
-    bool IsNarrationBlockingGuide()
+    // Side guide (SideListenTopChoose): call every frame with the distance (m) from this hand to ITS artifact.
+    // One continuous buzz whose STRENGTH follows the distance (weak far away, stronger closer, full when touching).
+    // Short impulses are re-sent every `sideGuideRefresh` s, each lasting twice that, so they overlap without gaps.
+    // Other haptic patterns (listen, correct, wrong, ...) win; the buzz resumes when they're done.
+    public void SideGuide(Hand hand, float distance)
     {
-        if (!pauseGuideWhileNarrating)
+        int i = (int)hand;
+        if (!sideGuide || float.IsInfinity(distance) || (pauseSideGuideWhileNarrating && IsNarrationBlockingGuide(true)))
+        {
+            nextGuidePulse[i] = 0f;
+            return; // the last impulse runs out on its own within a fraction of a second
+        }
+        if (Time.unscaledTime < nextGuidePulse[i] || hapticRoutines[i] != null)
+            return;
+        if (distance >= sideGuideRange)
+            return; // beyond the threshold: completely still (the last impulse runs out within 0.1 s)
+
+        float closeness = Mathf.Pow(1f - distance / sideGuideRange, sideGuideRampCurve); // 0 = threshold, 1 = touching
+        float strength = Mathf.Lerp(sideGuideFarStrength, sideGuideNearStrength, closeness);
+        if (strength < sideGuideMinFelt)
+            return;
+        SendImpulse(i, strength, sideGuideRefresh * 2f);
+        nextGuidePulse[i] = Time.unscaledTime + sideGuideRefresh;
+    }
+
+    bool IsNarrationBlockingGuide(bool force = false)
+    {
+        if (!pauseGuideWhileNarrating && !force)
             return false;
         if (narrator == null)
             narrator = FindAnyObjectByType<MuseumNarrator>();

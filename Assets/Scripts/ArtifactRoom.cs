@@ -313,6 +313,8 @@ public class ArtifactRoom : MonoBehaviour
         UpdateEntryIntro();
         if (controls == null || !controls.UsesSideButtons)
             UpdateReach(); // side-button scheme: no reaching, the buttons pick the artifact
+        else
+            UpdateSideGuide();
         UpdatePendingDescription();
         UpdateExtendedInfoOffer();
         UpdateBackgroundAudio();
@@ -374,6 +376,21 @@ public class ArtifactRoom : MonoBehaviour
             controls.ReachFeedback((Hand)h, artifact.transform.position);
             if (controls.ArtifactControls == MuseumControls.ArtifactControlScheme.OneButton)
                 RequestDescription(artifact);
+        }
+    }
+
+    // SideListenTopChoose: each controller vibrates more the closer that hand is to its own side's artifact.
+    void UpdateSideGuide()
+    {
+        // Only once the player has actually arrived here (the room's story has started), not already at the
+        // game intro / start stop while this first room is "active" but still far away.
+        if (!IsActive || IsSolved || !introPlayed)
+            return;
+        for (int h = 0; h < 2; h++)
+        {
+            var artifact = SideArtifact((Hand)h);
+            if (artifact != null)
+                controls.SideGuide((Hand)h, controls.DistanceTo((Hand)h, artifact.colliders));
         }
     }
 
