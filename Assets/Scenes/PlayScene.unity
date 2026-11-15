@@ -1757,8 +1757,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomSoundscape
   volume: 1
-  minDistance: 1.5
+  minDistance: 6
   maxDistance: 40
+  pauseNarrationForCues: 1
   fitToIntro: 1
   endMargin: 0.5
   fadeOutWhenIntroEnds: 1
@@ -1772,7 +1773,7 @@ MonoBehaviour:
   cues:
   - label: "Egekisten \xE5bnes foran dig"
     clip: {fileID: 8300000, guid: 2214cbe8c0f991f40a021249d99f19c6, type: 3}
-    time: 0.65
+    time: 4.95
     from: {x: 0, y: -0.9, z: 1.2}
     to: {x: 0, y: -0.9, z: 1.2}
     moveTime: 0
@@ -1780,29 +1781,19 @@ MonoBehaviour:
     spatialBlend: 1
     doppler: 0
     atmosphere: 0
-  - label: "Hendes b\xE6lteplade (ikke i mixet)"
-    clip: {fileID: 8300000, guid: 8537c52f6cb35ba41882831a0ee6430c, type: 3}
-    time: 4
-    from: {x: 0.25, y: -0.6, z: 1}
-    to: {x: 0.25, y: -0.6, z: 1}
-    moveTime: 0
-    volume: 0.8
-    spatialBlend: 1
-    doppler: 0
-    atmosphere: 0
   - label: Posen med knogler
     clip: {fileID: 8300000, guid: 19a9d202fc3205f4493584ab10118fe6, type: 3}
-    time: 8.07
+    time: 4.95
     from: {x: -0.4, y: -0.9, z: 1.3}
     to: {x: -0.4, y: -0.9, z: 1.3}
     moveTime: 0
-    volume: 0.9
+    volume: 1
     spatialBlend: 1
     doppler: 0
     atmosphere: 0
   - label: "Tr\xE6erne knirker over dig, venstre mod h\xF8jre"
     clip: {fileID: 8300000, guid: a0a2d3817dd1edf4199683c9f5cc8813, type: 3}
-    time: 15.2
+    time: 4.95
     from: {x: -4, y: 3, z: 2}
     to: {x: 4, y: 3, z: 2}
     moveTime: 0
@@ -1810,6 +1801,16 @@ MonoBehaviour:
     spatialBlend: 0.8
     doppler: 0
     atmosphere: 1
+  - label: "Hendes b\xE6lteplade (ikke i mixet)"
+    clip: {fileID: 8300000, guid: 8537c52f6cb35ba41882831a0ee6430c, type: 3}
+    time: 14.70
+    from: {x: 0.25, y: -0.6, z: 1}
+    to: {x: 0.25, y: -0.6, z: 1}
+    moveTime: 0
+    volume: 1
+    spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
 --- !u!1 &212590728
 GameObject:
   m_ObjectHideFlags: 0
@@ -4066,8 +4067,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomSoundscape
   volume: 1
-  minDistance: 1.5
+  minDistance: 6
   maxDistance: 40
+  pauseNarrationForCues: 1
   fitToIntro: 1
   endMargin: 0.5
   fadeOutWhenIntroEnds: 1
@@ -4081,7 +4083,7 @@ MonoBehaviour:
   cues:
   - label: Hvalen dukker op langt ude til venstre
     clip: {fileID: 8300000, guid: 9b6a6dc3467ea92438e5891e24708d90, type: 3}
-    time: 4.7
+    time: 3.52
     from: {x: -6, y: -1.5, z: 6}
     to: {x: -4, y: -1.5, z: 7}
     moveTime: 0
@@ -4091,27 +4093,27 @@ MonoBehaviour:
     atmosphere: 1
   - label: "Dragten tages p\xE5 (h\xF8jre side af kroppen)"
     clip: {fileID: 8300000, guid: 2c22003d89eb46b4b8ca9c72b6548fde, type: 3}
-    time: 13.2
+    time: 7.64
     from: {x: 0.4, y: -0.4, z: 0.1}
     to: {x: 0.4, y: -0.4, z: 0.1}
     moveTime: 0
-    volume: 0.9
+    volume: 1
     spatialBlend: 0.7
     doppler: 0
     atmosphere: 0
   - label: Dragten strammes (venstre side)
     clip: {fileID: 8300000, guid: 44878bf491c29984b8a32b330335b612, type: 3}
-    time: 16.05
+    time: 7.64
     from: {x: -0.4, y: -0.3, z: 0.2}
     to: {x: -0.4, y: -0.3, z: 0.2}
     moveTime: 0
-    volume: 0.9
+    volume: 1
     spatialBlend: 0.7
     doppler: 0
     atmosphere: 0
   - label: Fangeren springer i vandet foran dig
     clip: {fileID: 8300000, guid: 3f1f9126e9407174db95c60ab5c8722b, type: 3}
-    time: 18
+    time: 13.82
     from: {x: 0, y: 0, z: 0.5}
     to: {x: 0, y: -1.5, z: 2.5}
     moveTime: 0.6
@@ -4121,7 +4123,7 @@ MonoBehaviour:
     atmosphere: 1
   - label: "Hvalen t\xE6t p\xE5 til h\xF8jre"
     clip: {fileID: 8300000, guid: 8ba879c339489d64da2dded3deca814f, type: 3}
-    time: 21.7
+    time: 13.82
     from: {x: 4, y: -1.5, z: 4}
     to: {x: 4, y: -1.5, z: 4}
     moveTime: 0
@@ -9099,8 +9101,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomSoundscape
   volume: 1
-  minDistance: 1.5
+  minDistance: 6
   maxDistance: 40
+  pauseNarrationForCues: 1
   fitToIntro: 1
   endMargin: 0.5
   fadeOutWhenIntroEnds: 1
@@ -9114,7 +9117,7 @@ MonoBehaviour:
   cues:
   - label: "Uroksen br\xF8ler ude til h\xF8jre"
     clip: {fileID: 8300000, guid: 15bc3e0aff4899240925089fb952e3bb, type: 3}
-    time: 1.9
+    time: 4.1
     from: {x: 6, y: 0, z: 5}
     to: {x: 6, y: 0, z: 5}
     moveTime: 0
@@ -9124,37 +9127,38 @@ MonoBehaviour:
     atmosphere: 1
   - label: "J\xE6gerne lister op p\xE5 venstre side"
     clip: {fileID: 8300000, guid: c24ea2da56ae47640bee1381b494bbf2, type: 3}
-    time: 4.7
+    time: 4.1
     from: {x: -3, y: -1.4, z: -2}
     to: {x: -1, y: -1.4, z: 0.5}
     moveTime: 0
-    volume: 0.8
+    volume: 1
     spatialBlend: 1
     doppler: 0
     atmosphere: 0
   - label: "J\xE6geren sp\xE6nder buen ved dit venstre \xF8re"
     clip: {fileID: 8300000, guid: 8521fb1444d614446be57c286507f3c6, type: 3}
-    time: 6.6
+    time: 4.1
     from: {x: -0.6, y: -0.1, z: 0.2}
     to: {x: -0.6, y: -0.1, z: 0.2}
     moveTime: 0
-    volume: 0.9
+    volume: 1
     spatialBlend: 1
     doppler: 0
     atmosphere: 0
   - label: "Pilen flyver fra venstre \xF8re over til uroksen"
     clip: {fileID: 8300000, guid: fc0ee1a14e10c4441849d63623c95461, type: 3}
-    time: 9.4
-    from: {x: -0.6, y: 0, z: 0.2}
-    to: {x: 6, y: 0, z: 4.5}
+    time: 8.1
+    from: {x: -1.5, y: 0, z: 0.15}
+    to: {x: 1.5, y: 0, z: 0.15}
+    listenerRelative: 1
     moveTime: 0.8
     volume: 1
     spatialBlend: 1
-    doppler: 1
+    doppler: 0
     atmosphere: 1
   - label: "Uroksen rammes og vakler v\xE6k"
     clip: {fileID: 8300000, guid: bd69f74b8bfdc264eb1fa9369d83ea07, type: 3}
-    time: 12.3
+    time: 8.1
     from: {x: 6, y: 0, z: 4.5}
     to: {x: 8, y: 0, z: 8}
     moveTime: 0
@@ -9164,27 +9168,27 @@ MonoBehaviour:
     atmosphere: 0
   - label: "J\xE6gerne r\xE5ber (ikke i mixet)"
     clip: {fileID: 8300000, guid: 2b1b5f460dd931643b52ecce51664223, type: 3}
-    time: 14.5
+    time: 8.1
     from: {x: -2, y: 0, z: 0.5}
     to: {x: -2, y: 0, z: 0.5}
     moveTime: 0
-    volume: 0.7
+    volume: 0.9
     spatialBlend: 1
     doppler: 0
     atmosphere: 0
   - label: Uroksen flygter (ikke i mixet)
     clip: {fileID: 8300000, guid: e672e1a89ee89d94a8f4ad465dad81a9, type: 3}
-    time: 17
+    time: 8.1
     from: {x: 8, y: 0, z: 8}
     to: {x: 10, y: 0, z: 12}
     moveTime: 0
-    volume: 0.7
+    volume: 0.9
     spatialBlend: 1
     doppler: 0
     atmosphere: 1
   - label: "Uroksen g\xE5r i s\xF8en (ikke i mixet)"
     clip: {fileID: 8300000, guid: 50ab91a6bc260534cbb7fdb5343eb4fe, type: 3}
-    time: 19
+    time: 8.1
     from: {x: 10, y: -1, z: 12}
     to: {x: 10, y: -1, z: 12}
     moveTime: 0

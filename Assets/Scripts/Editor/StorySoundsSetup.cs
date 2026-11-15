@@ -17,11 +17,12 @@ public static class StorySoundsSetup
     // Shorthand: label, folder/file, time, from, to (null = stays put), moveTime, volume, spatialBlend, doppler,
     // atm = atmosphere (comes back now and then after the story; footsteps / voices / one-off events never do)
     static RoomSoundscape.Cue C(string label, string file, float time, Vector3 from, Vector3? to = null,
-                                float move = 0f, float vol = 0.8f, float blend = 1f, float doppler = 0f, bool atm = false) =>
+                                float move = 0f, float vol = 0.8f, float blend = 1f, float doppler = 0f, bool atm = false, bool listenerRelative = false) =>
         new RoomSoundscape.Cue
         {
             label = label, clip = Load(file), time = time, from = from, to = to ?? from,
             moveTime = move, volume = vol, spatialBlend = blend, doppler = doppler, atmosphere = atm,
+            listenerRelative = listenerRelative,
         };
 
     static AudioClip Load(string file)
@@ -41,41 +42,49 @@ public static class StorySoundsSetup
             // The aurochs is out to the RIGHT, the hunters sneak up on the LEFT; the arrow flies from the
             // hunter's bow at your left ear past your face to the aurochs on the right. It runs off and drowns in the lake.
             case "Uroksen fra Vig":
+                // Short Uroksen intro: sentence 1 ends at 3.877 s; sentence 2 starts at 4.398 s.
+                // Sentence 2 ends at 7.838 s; sentence 3 starts at 8.378 s.
+                // Shared timestamps group the sounds in the quiet gaps after those sentences.
                 return ("Uroksen/uroksen baggrundslyd", new List<RoomSoundscape.Cue>
                 {
-                    C("Uroksen brøler ude til højre", "Uroksen/Urokse lyd 1", 1.9f, V(6, 0, 5), vol: 1f, atm: true),
-                    C("Jægerne lister op på venstre side", "Uroksen/jægerfodspor", 4.7f, V(-3, -1.4, -2), V(-1, -1.4, 0.5)),
-                    C("Jægeren spænder buen ved dit venstre øre", "Uroksen/charging bow", 6.6f, V(-0.6, -0.1, 0.2), vol: 0.9f),
-                    C("Pilen flyver fra venstre øre over til uroksen", "Uroksen/shooting bow", 9.4f, V(-0.6, 0, 0.2), V(6, 0, 4.5),
-                      move: 0.8f, vol: 1f, doppler: 1f, atm: true),
-                    C("Uroksen rammes og vakler væk", "Uroksen/Urokse lyd 3", 12.3f, V(6, 0, 4.5), V(8, 0, 8), vol: 1f),
-                    C("Jægerne råber (ikke i mixet)", "Uroksen/Jægere", 14.5f, V(-2, 0, 0.5), vol: 0.7f),
-                    C("Uroksen flygter (ikke i mixet)", "Uroksen/Urokse lyd 2", 17f, V(7, 0, 5.5), V(6, 0, 8), vol: 0.8f, atm: true),
-                    C("Uroksen går i søen og drukner (ikke i mixet)", "Uroksen/Urokse rammer vandet", 19f, V(5, -1, 7), vol: 1f, blend: 0.7f),
+                    C("Uroksen brøler ude til højre", "Uroksen/Urokse lyd 1", 4.1f, V(6, 0, 5), vol: 1f, atm: true),
+                    C("Jægerne lister op på venstre side", "Uroksen/jægerfodspor", 4.1f, V(-3, -1.4, -2), V(-1, -1.4, 0.5), vol: 1f),
+                    C("Jægeren spænder buen ved dit venstre øre", "Uroksen/charging bow", 4.1f, V(-0.6, -0.1, 0.2), vol: 1f),
+                    C("Pilen flyver fra venstre øre mod højre", "Uroksen/shooting bow", 8.1f, V(-1.5, 0, 0.15), V(1.5, 0, 0.15),
+                      move: 0.8f, vol: 1f, doppler: 0f, atm: true, listenerRelative: true),
+                    C("Uroksen rammes og vakler væk", "Uroksen/Urokse lyd 3", 8.1f, V(6, 0, 4.5), V(8, 0, 8), vol: 1f),
+                    C("Jægerne råber (ikke i mixet)", "Uroksen/Jægere", 8.1f, V(-2, 0, 0.5), vol: 0.9f),
+                    C("Uroksen flygter (ikke i mixet)", "Uroksen/Urokse lyd 2", 8.1f, V(7, 0, 5.5), V(6, 0, 8), vol: 0.9f, atm: true),
+                    C("Uroksen går i søen og drukner (ikke i mixet)", "Uroksen/Urokse rammer vandet", 8.1f, V(5, -1, 7), vol: 1f, blend: 0.7f),
                 });
 
             // The sea is in front. The whale surfaces far out to the LEFT; you put the suit on (sounds on your own body);
             // the hunter jumps into the water in front of you; the whale answers close by on the RIGHT.
             case "Hvalfangerdragten":
+                // Sentence gaps: 3.270-3.770 s and 7.410-7.870 s.
+                // Final sentence ends at 13.750 s; pause in its tail before the 13.949 s clip ends.
+                // Group 1: whale. Group 2: suit. Group 3: splash, then nearby whale.
                 return ("Hvalfangerdragt/Baggrunds lyd hav", new List<RoomSoundscape.Cue>
                 {
-                    C("Hvalen dukker op langt ude til venstre", "Hvalfangerdragt/Hval lyd 1", 4.7f, V(-6, -1.5, 6), V(-4, -1.5, 7), vol: 1f, atm: true),
-                    C("Dragten tages på (højre side af kroppen)", "Hvalfangerdragt/Getting in suit", 13.2f, V(0.4, -0.4, 0.1), vol: 0.9f, blend: 0.7f),
-                    C("Dragten strammes (venstre side)", "Hvalfangerdragt/Tightening the suit", 16.05f, V(-0.4, -0.3, 0.2), vol: 0.9f, blend: 0.7f),
-                    C("Fangeren springer i vandet foran dig", "Hvalfangerdragt/Falling in water", 18f, V(0, 0, 0.5), V(0, -1.5, 2.5),
+                    C("Hvalen dukker op langt ude til venstre", "Hvalfangerdragt/Hval lyd 1", 3.52f, V(-6, -1.5, 6), V(-4, -1.5, 7), vol: 1f, atm: true),
+                    C("Dragten tages på (højre side af kroppen)", "Hvalfangerdragt/Getting in suit", 7.64f, V(0.4, -0.4, 0.1), vol: 1f, blend: 0.7f),
+                    C("Dragten strammes (venstre side)", "Hvalfangerdragt/Tightening the suit", 7.64f, V(-0.4, -0.3, 0.2), vol: 1f, blend: 0.7f),
+                    C("Fangeren springer i vandet foran dig", "Hvalfangerdragt/Falling in water", 13.82f, V(0, 0, 0.5), V(0, -1.5, 2.5),
                       move: 0.6f, vol: 1f, blend: 0.6f, atm: true),
-                    C("Hvalen tæt på til højre", "Hvalfangerdragt/Hval lyd 2", 21.7f, V(4, -1.5, 4), vol: 1f, atm: true),
+                    C("Hvalen tæt på til højre", "Hvalfangerdragt/Hval lyd 2", 13.82f, V(4, -1.5, 4), vol: 1f, atm: true),
                 });
 
-            // The oak coffin lies in front of you (at the display, low): it opens, her belt plate, the bag of bones;
-            // the old trees creak above you from left to right.
+            // The coffin opens, the bag of bones is heard, then trees creak overhead.
+            // The belt plate follows its description later in the narration.
             case "Egtvedpigen":
+                // Burial sentence ends at 4.698 s; the next sentence starts at 5.198 s.
+                // The belt-plate sentence ends at 14.597 s; the clip ends at 14.838 s.
                 return ("Egtvedpigen/Egtved pigen natur ambience", new List<RoomSoundscape.Cue>
                 {
-                    C("Egekisten åbnes foran dig", "Egtvedpigen/kisten åbner", 0.65f, V(0, -0.9, 1.2), vol: 1f),
-                    C("Hendes bælteplade (ikke i mixet)", "Egtvedpigen/hendes metal bælte ting", 4f, V(0.25, -0.6, 1.0)),
-                    C("Posen med knogler", "Egtvedpigen/posen af knogler", 8.07f, V(-0.4, -0.9, 1.3), vol: 0.9f),
-                    C("Træerne knirker over dig, venstre mod højre", "Egtvedpigen/knirkende træer", 15.2f, V(-4, 3, 2), V(4, 3, 2), blend: 0.8f, atm: true),
+                    C("Egekisten åbnes foran dig", "Egtvedpigen/kisten åbner", 4.95f, V(0, -0.9, 1.2), vol: 1f),
+                    C("Posen med knogler", "Egtvedpigen/posen af knogler", 4.95f, V(-0.4, -0.9, 1.3), vol: 1f),
+                    C("Træerne knirker over dig, venstre mod højre", "Egtvedpigen/knirkende træer", 4.95f, V(-4, 3, 2), V(4, 3, 2), blend: 0.8f, atm: true),
+                    C("Hendes bælteplade (ikke i mixet)", "Egtvedpigen/hendes metal bælte ting", 14.70f, V(0.25, -0.6, 1.0), vol: 1f),
                 });
 
             // A field: a farmer walks in from the LEFT and the plough hits the horn in front of you.
@@ -146,7 +155,8 @@ public static class StorySoundsSetup
             Undo.RecordObject(scape, "Set Up Story Sounds");
             scape.Cues.Clear();
             scape.Cues.AddRange(preset.Value.cues);
-            scape.MinDistance = 3f; // full volume within 3 m, so sounds 5-10 m away stay clearly audible
+            scape.PauseNarrationForCues = artifact == "Uroksen fra Vig" || artifact == "Hvalfangerdragten" || artifact == "Egtvedpigen";
+            scape.MinDistance = scape.PauseNarrationForCues ? 6f : 3f; // Keep distant effects audible in the authored story sequences.
             EditorUtility.SetDirty(scape);
 
             int missing = preset.Value.cues.Count(c => c.clip == null);

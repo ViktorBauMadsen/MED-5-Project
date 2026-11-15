@@ -37,6 +37,26 @@ public class MuseumNarrator : MonoBehaviour
     public bool HoldRoomIntros { get; set; }
     // The clip being spoken right now (the original asset, not the leveled copy), or null.
     public AudioClip CurrentClip { get; private set; }
+    public float PlaybackTime => source != null ? source.time : 0f;
+
+    object pauseOwner;
+
+    // A story sound owns the pause, so an interrupted story cannot resume a different voice.
+    public bool PauseForStorySound(object owner, AudioClip expectedClip)
+    {
+        if (owner == null || pauseOwner != null || CurrentClip != expectedClip || !source.isPlaying)
+            return false;
+        pauseOwner = owner;
+        source.Pause();
+        return true;
+    }
+
+    public void ResumeAfterStorySound(object owner)
+    {
+        if (!ReferenceEquals(pauseOwner, owner)) return;
+        pauseOwner = null;
+        if (CurrentClip != null) source.UnPause();
+    }
 
     AudioSource source;
     Coroutine sequence;
@@ -79,8 +99,9 @@ public class MuseumNarrator : MonoBehaviour
     [ContextMenu("Skip Current Clip")]
     public void SkipCurrentClip()
     {
-        if (source != null && source.isPlaying)
+        if (source != null && (source.isPlaying || pauseOwner != null))
         {
+            pauseOwner = null;
             source.Stop();
             Skipped?.Invoke();
         }
@@ -141,7 +162,7 @@ public class MuseumNarrator : MonoBehaviour
             source.clip = AudioLevel.Leveled(clip);
             source.Play();
             CurrentClip = clip;
-            while (source.isPlaying)
+            while (source.isPlaying || pauseOwner != null)
                 yield return null;
             CurrentClip = null;
         }
@@ -170,6 +191,7 @@ public class MuseumNarrator : MonoBehaviour
             StopCoroutine(sequence);
         sequence = null;
         CurrentClip = null;
+        pauseOwner = null;
         source.Stop();
     }
 }
