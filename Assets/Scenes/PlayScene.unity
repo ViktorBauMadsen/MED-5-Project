@@ -1437,8 +1437,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomSoundscape
   volume: 1
-  minDistance: 1.5
+  minDistance: 6
   maxDistance: 40
+  pauseNarrationForCues: 1
   fitToIntro: 1
   endMargin: 0.5
   fadeOutWhenIntroEnds: 1
@@ -1450,21 +1451,12 @@ MonoBehaviour:
   duckWhileTalking: 0.25
   logCues: 1
   cues:
-  - label: Fodtrin over marken fra venstre
-    clip: {fileID: 8300000, guid: bc174995ee96ac8448887258e1cd1392, type: 3}
-    time: 0
-    from: {x: -4, y: -1.5, z: 2.5}
-    to: {x: 0.5, y: -1.5, z: 1.5}
-    moveTime: 0
-    volume: 0.8
-    spatialBlend: 1
-    doppler: 0
-    atmosphere: 0
-  - label: Guldhornet findes i jorden foran dig
-    clip: {fileID: 8300000, guid: 514b3b2c8c9130644a9191b4e0a091cf, type: 3}
-    time: 4.2
-    from: {x: 0.5, y: -1.5, z: 1.5}
-    to: {x: 0.5, y: -1.5, z: 1.5}
+  - label: "Smeden hamrer (v\xE6rksted til h\xF8jre)"
+    clip: {fileID: 8300000, guid: 90b852abecd8c944cb5a5625b99285ac, type: 3}
+    time: 6.87
+    from: {x: 2, y: -0.3, z: 1.5}
+    to: {x: 2, y: -0.3, z: 1.5}
+    listenerRelative: 1
     moveTime: 0
     volume: 1
     spatialBlend: 1
@@ -1472,9 +1464,10 @@ MonoBehaviour:
     atmosphere: 0
   - label: Indbrud til venstre
     clip: {fileID: 8300000, guid: 6c207a83d486e0f4cac3a994c9476c32, type: 3}
-    time: 10.8
+    time: 13.49
     from: {x: -3, y: 0, z: -0.5}
     to: {x: -3, y: 0, z: -0.5}
+    listenerRelative: 1
     moveTime: 0
     volume: 1
     spatialBlend: 1
@@ -1482,21 +1475,12 @@ MonoBehaviour:
     atmosphere: 0
   - label: "Hornene smeltes om (v\xE6rksted til h\xF8jre)"
     clip: {fileID: 8300000, guid: 09b4112096d75bc4b82ff9b107b2ab1e, type: 3}
-    time: 12.6
+    time: 13.49
     from: {x: 2, y: -0.3, z: 1.5}
     to: {x: 2, y: -0.3, z: 1.5}
+    listenerRelative: 1
     moveTime: 0
-    volume: 0.9
-    spatialBlend: 1
-    doppler: 0
-    atmosphere: 0
-  - label: "Smeden hamrer (v\xE6rksted til h\xF8jre)"
-    clip: {fileID: 8300000, guid: 90b852abecd8c944cb5a5625b99285ac, type: 3}
-    time: 14.2
-    from: {x: 2, y: -0.3, z: 1.5}
-    to: {x: 2, y: -0.3, z: 1.5}
-    moveTime: 0
-    volume: 0.9
+    volume: 1
     spatialBlend: 1
     doppler: 0
     atmosphere: 0
@@ -5380,8 +5364,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomSoundscape
   volume: 1
-  minDistance: 1.5
+  minDistance: 6
   maxDistance: 40
+  pauseNarrationForCues: 1
   fitToIntro: 1
   endMargin: 0.5
   fadeOutWhenIntroEnds: 1
@@ -5395,59 +5380,54 @@ MonoBehaviour:
   cues:
   - label: "Folkem\xE6ngden til venstre"
     clip: {fileID: 8300000, guid: 0dc36cdfb553a2447a86608610e66aaf, type: 3}
-    time: 0
+    time: 3.39
     from: {x: -4, y: 0, z: -1}
     to: {x: -4, y: 0, z: -1}
+    listenerRelative: 1
     moveTime: 0
-    volume: 0.7
+    volume: 0.85
+    spatialBlend: 0.6
+    doppler: 0
+    atmosphere: 1
+  - label: "Folkem\xE6ngden til h\xF8jre"
+    clip: {fileID: 8300000, guid: 21c644367c002f448bb158f16cd29505, type: 3}
+    time: 3.39
+    from: {x: 4, y: 0, z: -1}
+    to: {x: 4, y: 0, z: -1}
+    listenerRelative: 1
+    moveTime: 0
+    volume: 0.85
     spatialBlend: 0.6
     doppler: 0
     atmosphere: 1
   - label: "Struensee g\xE5r op p\xE5 skafottet fra venstre"
     clip: {fileID: 8300000, guid: c30b1c8c82acc424485f10ae3e643d15, type: 3}
-    time: 2.46
+    time: 3.39
     from: {x: -3, y: -1.4, z: 1}
     to: {x: 0.3, y: -1.4, z: 1.5}
+    listenerRelative: 1
     moveTime: 0
-    volume: 0.9
+    volume: 1
     spatialBlend: 1
     doppler: 0
     atmosphere: 0
   - label: "B\xF8dlen sliber \xF8ksen til h\xF8jre"
     clip: {fileID: 8300000, guid: 364423a96d46016478d864e1fe2f1587, type: 3}
-    time: 3.45
+    time: 3.39
     from: {x: 1.5, y: -0.3, z: 1.5}
     to: {x: 1.5, y: -0.3, z: 1.5}
+    listenerRelative: 1
     moveTime: 0
-    volume: 0.9
+    volume: 1
     spatialBlend: 1
-    doppler: 0
-    atmosphere: 0
-  - label: "Folkem\xE6ngden til h\xF8jre"
-    clip: {fileID: 8300000, guid: 21c644367c002f448bb158f16cd29505, type: 3}
-    time: 5
-    from: {x: 4, y: 0, z: -1}
-    to: {x: 4, y: 0, z: -1}
-    moveTime: 0
-    volume: 0.7
-    spatialBlend: 0.6
-    doppler: 0
-    atmosphere: 1
-  - label: "Folkem\xE6ngden gisper bag dig"
-    clip: {fileID: 8300000, guid: d7b443c191ff293478a20284bca9f93c, type: 3}
-    time: 12.5
-    from: {x: -2, y: 0, z: -1.5}
-    to: {x: -2, y: 0, z: -1.5}
-    moveTime: 0
-    volume: 0.9
-    spatialBlend: 0.5
     doppler: 0
     atmosphere: 0
   - label: Halshugningen foran dig
     clip: {fileID: 8300000, guid: 5c1c562b2ead7944a93c225adcc9c96e, type: 3}
-    time: 12.84
+    time: 9.30
     from: {x: 0, y: -0.2, z: 1.3}
     to: {x: 0, y: -0.2, z: 1.3}
+    listenerRelative: 1
     moveTime: 0
     volume: 1
     spatialBlend: 1
@@ -5455,12 +5435,24 @@ MonoBehaviour:
     atmosphere: 0
   - label: Hovedet lander
     clip: {fileID: 8300000, guid: 2f4c5592a732d3645b130377cb460404, type: 3}
-    time: 14.41
+    time: 9.30
     from: {x: 0.4, y: -1.5, z: 1.1}
     to: {x: 0.4, y: -1.5, z: 1.1}
+    listenerRelative: 1
     moveTime: 0
     volume: 1
     spatialBlend: 1
+    doppler: 0
+    atmosphere: 0
+  - label: "Folkem\xE6ngden gisper bag dig"
+    clip: {fileID: 8300000, guid: d7b443c191ff293478a20284bca9f93c, type: 3}
+    time: 9.30
+    from: {x: -2, y: 0, z: -1.5}
+    to: {x: -2, y: 0, z: -1.5}
+    listenerRelative: 1
+    moveTime: 0
+    volume: 1
+    spatialBlend: 0.5
     doppler: 0
     atmosphere: 0
 --- !u!1001 &629512114

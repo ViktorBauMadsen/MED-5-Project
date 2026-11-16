@@ -87,30 +87,34 @@ public static class StorySoundsSetup
                     C("Hendes bælteplade (ikke i mixet)", "Egtvedpigen/hendes metal bælte ting", 14.70f, V(0.25, -0.6, 1.0), vol: 1f),
                 });
 
-            // A field: a farmer walks in from the LEFT and the plough hits the horn in front of you.
-            // The thief breaks in on your LEFT; the horns are melted and hammered in the workshop on your RIGHT.
+            // Current short intro describes manufacture, the inscription, theft/melting, then copies.
+            // It does not describe discovery: footsteps and finding sounds are intentionally omitted.
             case "Guldhornene":
+                // Current recording transcript: sentence 1 ends at 6.610 s; sentence 2 starts at 7.130 s.
+                // Theft/melting sentence ends at 13.250 s; copies sentence starts at 13.729 s.
+                // Pause inside those gaps; burglary and melting share one sequential sound group.
                 return ("Guldhornene/vind på mark", new List<RoomSoundscape.Cue>
                 {
-                    C("Fodtrin over marken fra venstre", "Guldhornene/fodspor", 0f, V(-4, -1.5, 2.5), V(0.5, -1.5, 1.5)),
-                    C("Guldhornet findes i jorden foran dig", "Guldhornene/lyden af fundne guldhorn", 4.2f, V(0.5, -1.5, 1.5), vol: 1f),
-                    C("Indbrud til venstre", "Guldhornene/indbrud", 10.8f, V(-3, 0, -0.5), vol: 1f),
-                    C("Hornene smeltes om (værksted til højre)", "Guldhornene/nedsmeltning", 12.6f, V(2, -0.3, 1.5), vol: 0.9f),
-                    C("Smeden hamrer (værksted til højre)", "Guldhornene/blacksmithing", 14.2f, V(2, -0.3, 1.5), vol: 0.9f),
+                    C("Smeden hamrer (værksted til højre)", "Guldhornene/blacksmithing", 6.87f, V(2, -0.3, 1.5), vol: 1f, listenerRelative: true),
+                    C("Indbrud til venstre", "Guldhornene/indbrud", 13.49f, V(-3, 0, -0.5), vol: 1f, listenerRelative: true),
+                    C("Hornene smeltes om (værksted til højre)", "Guldhornene/nedsmeltning", 13.49f, V(2, -0.3, 1.5), vol: 1f, listenerRelative: true),
                 });
 
-            // The scaffold is in front of you, the crowd around you. Struensee walks up from the LEFT, the executioner
-            // sharpens the axe on the RIGHT, the crowd gasps, the axe falls in front of you and the head lands.
+            // Current short intro: establish the scaffold, then enact the execution.
+            // Keep the final sentence about the museum axe's uncertain provenance uninterrupted.
             case "Struensee øksen":
+                // Current recording transcript: sentence 1 ends at 3.070 s; sentence 2 starts at 3.710 s.
+                // Sentence 2 ends at 9.030 s; the final sentence starts at 9.570 s.
+                // Group 1: crowds, footsteps, sharpening. Group 2: execution, landing, gasp.
                 return (null, new List<RoomSoundscape.Cue>
                 {
-                    C("Folkemængden til venstre", "Struensee/Folkemænge 1", 0f, V(-4, 0, -1), vol: 0.7f, blend: 0.6f, atm: true),
-                    C("Struensee går op på skafottet fra venstre", "Struensee/fodtrin lyd struense", 2.46f, V(-3, -1.4, 1), V(0.3, -1.4, 1.5), vol: 0.9f),
-                    C("Bødlen sliber øksen til højre", "Struensee/Axe sharpening", 3.45f, V(1.5, -0.3, 1.5), vol: 0.9f),
-                    C("Folkemængden til højre", "Struensee/Folkemængde 2", 5f, V(4, 0, -1), vol: 0.7f, blend: 0.6f, atm: true),
-                    C("Folkemængden gisper bag dig", "Struensee/Gasp", 12.5f, V(-2, 0, -1.5), vol: 0.9f, blend: 0.5f),
-                    C("Halshugningen foran dig", "Struensee/halshugning", 12.84f, V(0, -0.2, 1.3), vol: 1f),
-                    C("Hovedet lander", "Struensee/Hoved lander", 14.41f, V(0.4, -1.5, 1.1), vol: 1f),
+                    C("Folkemængden til venstre", "Struensee/Folkemænge 1", 3.39f, V(-4, 0, -1), vol: 0.85f, blend: 0.6f, atm: true, listenerRelative: true),
+                    C("Folkemængden til højre", "Struensee/Folkemængde 2", 3.39f, V(4, 0, -1), vol: 0.85f, blend: 0.6f, atm: true, listenerRelative: true),
+                    C("Struensee går op på skafottet fra venstre", "Struensee/fodtrin lyd struense", 3.39f, V(-3, -1.4, 1), V(0.3, -1.4, 1.5), vol: 1f, listenerRelative: true),
+                    C("Bødlen sliber øksen til højre", "Struensee/Axe sharpening", 3.39f, V(1.5, -0.3, 1.5), vol: 1f, listenerRelative: true),
+                    C("Halshugningen foran dig", "Struensee/halshugning", 9.30f, V(0, -0.2, 1.3), vol: 1f, listenerRelative: true),
+                    C("Hovedet lander", "Struensee/Hoved lander", 9.30f, V(0.4, -1.5, 1.1), vol: 1f, listenerRelative: true),
+                    C("Folkemængden gisper bag dig", "Struensee/Gasp", 9.30f, V(-2, 0, -1.5), vol: 1f, blend: 0.5f, listenerRelative: true),
                 });
         }
         return null;
@@ -155,7 +159,7 @@ public static class StorySoundsSetup
             Undo.RecordObject(scape, "Set Up Story Sounds");
             scape.Cues.Clear();
             scape.Cues.AddRange(preset.Value.cues);
-            scape.PauseNarrationForCues = artifact == "Uroksen fra Vig" || artifact == "Hvalfangerdragten" || artifact == "Egtvedpigen";
+            scape.PauseNarrationForCues = artifact == "Uroksen fra Vig" || artifact == "Hvalfangerdragten" || artifact == "Egtvedpigen" || artifact == "Guldhornene" || artifact == "Struensee øksen";
             scape.MinDistance = scape.PauseNarrationForCues ? 6f : 3f; // Keep distant effects audible in the authored story sequences.
             EditorUtility.SetDirty(scape);
 
