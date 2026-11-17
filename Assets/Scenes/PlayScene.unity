@@ -295,6 +295,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6229353896167760766, guid: 3db4f61cfa106ad45bfc63c9e4cbf017, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: cf6208fc8b2ff004593aee27a544fb48, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -476,6 +480,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 2cb75a0cc131fbd428a8c22d2e8c4646, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 6bca0a73c2175fe49b9b5153fc244ba8, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 30b23510a4ffa354994f88f86bb5109e, type: 2}
     - target: {fileID: 919132149155446097, guid: 6bca0a73c2175fe49b9b5153fc244ba8, type: 3}
       propertyPath: m_Name
       value: Meshy_AI_Gilded_Horns_of_Heritage_20261026_texture
@@ -2149,6 +2157,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6229353896167760766, guid: bc0a26d1912f1ea48acf5105a02f596d, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 477f8b4a31ca48c49b5596ccbb6d80d4, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2490,6 +2502,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 4609a6ee0d313c444a604a16bcf02458, type: 2}
+    - target: {fileID: -5754084199372789682, guid: bde7bd8b63ff4774da4f20624faca4c9, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: f573507529c9d454bb525f8c05395cab, type: 2}
     - target: {fileID: 919132149155446097, guid: bde7bd8b63ff4774da4f20624faca4c9, type: 3}
       propertyPath: m_Name
       value: Meshy_AI_Ancient_Fur_Lined_Hearth_20261026_texture
@@ -3572,6 +3588,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 2cb75a0cc131fbd428a8c22d2e8c4646, type: 2}
+    - target: {fileID: -5754084199372789682, guid: 6bca0a73c2175fe49b9b5153fc244ba8, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 30b23510a4ffa354994f88f86bb5109e, type: 2}
     - target: {fileID: 919132149155446097, guid: 6bca0a73c2175fe49b9b5153fc244ba8, type: 3}
       propertyPath: m_Name
       value: Meshy_AI_Gilded_Horns_of_Heritage_20261026_texture
@@ -5351,6 +5371,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 4609a6ee0d313c444a604a16bcf02458, type: 2}
+    - target: {fileID: -5754084199372789682, guid: bde7bd8b63ff4774da4f20624faca4c9, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: f573507529c9d454bb525f8c05395cab, type: 2}
     - target: {fileID: 919132149155446097, guid: bde7bd8b63ff4774da4f20624faca4c9, type: 3}
       propertyPath: m_Name
       value: Meshy_AI_Ancient_Fur_Lined_Hearth_20261026_texture
@@ -5832,6 +5856,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 195
       objectReference: {fileID: 0}
+    - target: {fileID: -5754084199372789682, guid: b54e709a66a7a8a4c86caaaf7e341200, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 54580a5b686a642448564a0bdaa8dc18, type: 2}
     - target: {fileID: 919132149155446097, guid: b54e709a66a7a8a4c86caaaf7e341200, type: 3}
       propertyPath: m_Name
       value: Meshy_AI_Prehistoric_Giant_Horned_Skeleton_20261026_texture
@@ -7589,6 +7617,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 4609a6ee0d313c444a604a16bcf02458, type: 2}
+    - target: {fileID: -5754084199372789682, guid: bde7bd8b63ff4774da4f20624faca4c9, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: f573507529c9d454bb525f8c05395cab, type: 2}
     - target: {fileID: 919132149155446097, guid: bde7bd8b63ff4774da4f20624faca4c9, type: 3}
       propertyPath: m_Name
       value: Meshy_AI_Ancient_Fur_Lined_Hearth_20261026_texture
@@ -8569,6 +8601,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5754084199372789682, guid: 81ede56d0f6099143a7be03dbc3133ad, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: b30e4ca70cbef254e95c452aa0b10e74, type: 2}
     - target: {fileID: 919132149155446097, guid: 81ede56d0f6099143a7be03dbc3133ad, type: 3}
       propertyPath: m_Name
       value: Meshy_AI_Hollow_Man_Suit_20261026_texture
@@ -9725,6 +9761,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6229353896167760766, guid: 31e4b201204aa0144bdec787ee5899f3, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 7fb23db1a7c53ae45a717a62e03d206f, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -10086,6 +10126,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 135
       objectReference: {fileID: 0}
+    - target: {fileID: -5754084199372789682, guid: 81ede56d0f6099143a7be03dbc3133ad, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: b30e4ca70cbef254e95c452aa0b10e74, type: 2}
     - target: {fileID: 919132149155446097, guid: 81ede56d0f6099143a7be03dbc3133ad, type: 3}
       propertyPath: m_Name
       value: Meshy_AI_Hollow_Man_Suit_20261026_texture
@@ -12548,6 +12592,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6229353896167760766, guid: 12e5195e592f077459fc87a77ba205c8, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 14df6a1573e02334785582c2f053c9db, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -13285,6 +13333,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6229353896167760766, guid: 3dbe30affd6328244b88e3ad048b49bb, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: c5e93bb7a0cea6c4cb75eb5e752b3109, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -13739,6 +13791,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 195
       objectReference: {fileID: 0}
+    - target: {fileID: -5754084199372789682, guid: b54e709a66a7a8a4c86caaaf7e341200, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 54580a5b686a642448564a0bdaa8dc18, type: 2}
     - target: {fileID: 919132149155446097, guid: b54e709a66a7a8a4c86caaaf7e341200, type: 3}
       propertyPath: m_Name
       value: Meshy_AI_Prehistoric_Giant_Horned_Skeleton_20261026_texture (1)

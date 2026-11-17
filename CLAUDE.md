@@ -220,3 +220,12 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   `Struensee/Folkemængde.mp3` (23.6 s, replaces Folkemænge 1 / Folkemængde 2) is the room's ambience loop, like the other
   rooms' background sounds. Footsteps use `fodtrin lyd struense kort.wav` (first 4 s of the 10.7 s clip, faded) so the
   voice isn't paused too long. `StorySoundsSetup.Load` accepts an explicit extension (".wav").
+- 2026-11-17: Quest 2 ran at ~10 fps: the scene had ~16.5 M triangles (Quest 2 budget ~1 M). Nine models were 0.7-1.9 M
+  each (Meshy FBX artifacts: Guldhornene, Urokse skeleton, Egtved hearth, Hvalfanger suit; Ice glbs: umiak, drying rack,
+  ice display, avataq; heidenreich smelting); the "_remesh" glbs are ~30k and fine. **MED5 > Optimize Heavy Models (Quest)**
+  (`QuestModelOptimizer.cs`) reduces every model file used in the scene above 150k tris to ~40k: raw mesh data (Unity
+  local space, no FBX/glTF re-export, so size/orientation can't change) -> Blender 5.1 headless `Tools/decimate_meshes.py`
+  (weld seams, Collapse decimate, original normals transferred back) -> new mesh assets in
+  `Assets/3D Models/Optimized (Quest)` swapped onto MeshFilter / SkinnedMeshRenderer / MeshCollider. Originals untouched;
+  **MED5 > Restore Original Models** swaps them back. Quest render settings (Mobile_RPAsset + "Mobile" quality level, only
+  used by Android): HDR off, shadows off (distance 10 m if re-enabled), LOD cross-fade off, light cookies off.
