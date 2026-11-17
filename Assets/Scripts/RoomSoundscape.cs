@@ -59,6 +59,12 @@ public class RoomSoundscape : MonoBehaviour
     [SerializeField, Min(0.1f)] float minDistance = 3f;
     public float MinDistance { get => minDistance; set => minDistance = value; }
     [SerializeField, Min(1f)] float maxDistance = 40f;
+    [Tooltip("Bring every story sound to the same average loudness (like the narrator's voice), so quietly recorded " +
+             "sounds (footsteps, the belt plate, axe sharpening, the suit...) are as clear as loud ones. Off = clips as recorded.")]
+    [SerializeField] bool levelLoudness = true;
+    [Tooltip("Average loudness (RMS) the story sounds are brought to. The narrator's voice is at 0.1 " +
+             "(MuseumNarrator.targetLoudness); the sounds sit a bit higher because distance and left/right panning lower them.")]
+    [SerializeField, Range(0.02f, 0.3f)] float soundLoudness = 0.15f;
 
     [Header("Fit to the story")]
     [Tooltip("Pause at authored sentence breaks, play all cues sharing that time in list order, then resume. Times refer to the voice recording, excluding pauses. Ignores Fit To Intro.")]
@@ -111,6 +117,10 @@ public class RoomSoundscape : MonoBehaviour
         room.IntroStarted += Play;
         room.onSolved.AddListener(OnSolved);
         if (narrator != null) narrator.Skipped += OnSkipped;
+        // Level the clips now (one-off work at load), not in the middle of the story.
+        if (levelLoudness)
+            foreach (var cue in cues)
+                AudioLevel.Leveled(cue.clip, soundLoudness);
     }
 
     void OnDestroy()
@@ -316,7 +326,7 @@ public class RoomSoundscape : MonoBehaviour
         go.transform.SetParent(transform, true);
         go.transform.position = from;
         var source = go.AddComponent<AudioSource>();
-        source.clip = cue.clip;
+        source.clip = levelLoudness ? AudioLevel.Leveled(cue.clip, soundLoudness) : cue.clip;
         source.spatialBlend = cue.spatialBlend;
         source.spatialize = true; // uses an HRTF plugin if one gets installed
         source.rolloffMode = AudioRolloffMode.Logarithmic;

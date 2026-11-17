@@ -229,3 +229,9 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   `Assets/3D Models/Optimized (Quest)` swapped onto MeshFilter / SkinnedMeshRenderer / MeshCollider. Originals untouched;
   **MED5 > Restore Original Models** swaps them back. Quest render settings (Mobile_RPAsset + "Mobile" quality level, only
   used by Android): HDR off, shadows off (distance 10 m if re-enabled), LOD cross-fade off, light cookies off.
+- 2026-11-17: Story sounds too quiet next to the narrator on Quest (full volume). Measured (after Unity's peak
+  normalize): narrator is leveled to RMS 0.1 and 2D, but effects ranged RMS 0.024-0.32 as recorded (belt plate, footsteps,
+  axe sharpening, suit, bow ~0.03-0.05) and are 3D (panning/distance lower them more). `RoomSoundscape.levelLoudness`
+  (default on) + `soundLoudness` (default 0.15) level every cue with `AudioLevel.Leveled(clip, targetRms)` (new overload,
+  own cache), pre-leveled in Start. Loud clips (aurochs roar, whale, head landing) come DOWN to the same level. Room
+  ambience loops are not affected. Raise/lower `soundLoudness` per room in the inspector to taste.
