@@ -235,3 +235,9 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   (default on) + `soundLoudness` (default 0.15) level every cue with `AudioLevel.Leveled(clip, targetRms)` (new overload,
   own cache), pre-leveled in Start. Loud clips (aurochs roar, whale, head landing) come DOWN to the same level. Room
   ambience loops are not affected. Raise/lower `soundLoudness` per room in the inspector to taste.
+- 2026-11-17: Pilot test 1 fixes (user keeps haptics as strong as they are). Teleport sound back on, but gentle:
+  `PlaceholderAudio.Arrive` (two soft low bell notes G4 -> C5, slow attack, no noise) at `teleportVolume` 0.25, instead
+  of the loud whoosh. Wrong choice: soft tone + haptic, then the narrator says `Narration/Incorrect.mp3` ("Hov, det er
+  vidst ikke helt rigtigt", 2.6 s) via `ArtifactRoom.tryAgainClip`; no new choice is accepted until it has finished.
+  **MED5 > Set Up Feedback Sounds** assigns both in the scene (save afterwards). Still open from the pilot: controls
+  forgotten (tape on buttons / reminder), "choose" instructions repeated every room, no "your turn" signal after the story.

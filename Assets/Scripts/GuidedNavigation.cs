@@ -63,11 +63,11 @@ public class GuidedNavigation : MonoBehaviour
     [SerializeField] bool allowTeleportBack = true;
     [Tooltip("Turn the player to face along the path after each teleport.")]
     [SerializeField] bool faceForwardOnTeleport = true;
-    [Tooltip("Play a sound when teleporting (off: only the haptic buzz).")]
-    [SerializeField] bool teleportSound = false;
-    [Tooltip("Played at the new position. A placeholder whoosh is used if empty.")]
+    [Tooltip("Play a soft sound on arrival after a teleport, so the player knows they have moved (pilot test: unclear without it).")]
+    [SerializeField] bool teleportSound = true;
+    [Tooltip("Played at the new position. A gentle two-note chime (PlaceholderAudio.Arrive) is used if empty.")]
     [SerializeField] AudioClip teleportClip;
-    [SerializeField, Range(0f, 1f)] float teleportVolume = 0.5f;
+    [SerializeField, Range(0f, 1f)] float teleportVolume = 0.25f;
     [Tooltip("Arm length (m) assumed when checking that artifacts can be reached from each stop (warnings in the Console).")]
     [SerializeField] float armReach = 0.6f;
 
@@ -142,7 +142,7 @@ public class GuidedNavigation : MonoBehaviour
         if (bumpClip == null)
             bumpClip = PlaceholderAudio.Thud;
         if (teleportClip == null)
-            teleportClip = PlaceholderAudio.Whoosh;
+            teleportClip = PlaceholderAudio.Arrive;
         controls = MuseumControls.Get();
         narrator = FindAnyObjectByType<MuseumNarrator>();
 

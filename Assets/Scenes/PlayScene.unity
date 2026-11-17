@@ -1389,7 +1389,7 @@ MonoBehaviour:
   choiceRegisteredClip: {fileID: 0}
   resultDelay: 0.2
   encouragementClip: {fileID: 0}
-  tryAgainClip: {fileID: 0}
+  tryAgainClip: {fileID: 8300000, guid: 71ea13f1b4e83154cb62f7903ee6a478, type: 3}
   wrongChoiceCooldown: 1
   onActivated:
     m_PersistentCalls:
@@ -1695,7 +1695,7 @@ MonoBehaviour:
   choiceRegisteredClip: {fileID: 0}
   resultDelay: 0.2
   encouragementClip: {fileID: 0}
-  tryAgainClip: {fileID: 0}
+  tryAgainClip: {fileID: 8300000, guid: 71ea13f1b4e83154cb62f7903ee6a478, type: 3}
   wrongChoiceCooldown: 1
   onActivated:
     m_PersistentCalls:
@@ -3083,9 +3083,9 @@ MonoBehaviour:
   stickThreshold: 0.7
   allowTeleportBack: 1
   faceForwardOnTeleport: 1
-  teleportSound: 0
+  teleportSound: 1
   teleportClip: {fileID: 0}
-  teleportVolume: 0.5
+  teleportVolume: 0.25
   armReach: 0.6
   recenterOnStart: 1
   alignFacingOnRecenter: 1
@@ -3954,7 +3954,7 @@ MonoBehaviour:
   choiceRegisteredClip: {fileID: 0}
   resultDelay: 0.2
   encouragementClip: {fileID: 0}
-  tryAgainClip: {fileID: 0}
+  tryAgainClip: {fileID: 8300000, guid: 71ea13f1b4e83154cb62f7903ee6a478, type: 3}
   wrongChoiceCooldown: 1
   onActivated:
     m_PersistentCalls:
@@ -5220,7 +5220,7 @@ MonoBehaviour:
   choiceRegisteredClip: {fileID: 0}
   resultDelay: 0.2
   encouragementClip: {fileID: 0}
-  tryAgainClip: {fileID: 0}
+  tryAgainClip: {fileID: 8300000, guid: 71ea13f1b4e83154cb62f7903ee6a478, type: 3}
   wrongChoiceCooldown: 1
   onActivated:
     m_PersistentCalls:
@@ -8403,7 +8403,7 @@ MonoBehaviour:
   choiceRegisteredClip: {fileID: 0}
   resultDelay: 0.2
   encouragementClip: {fileID: 0}
-  tryAgainClip: {fileID: 0}
+  tryAgainClip: {fileID: 8300000, guid: 71ea13f1b4e83154cb62f7903ee6a478, type: 3}
   wrongChoiceCooldown: 1
   onActivated:
     m_PersistentCalls:

@@ -6,7 +6,7 @@ public static class PlaceholderAudio
 {
     const int SampleRate = 44100;
 
-    static AudioClip correct, wrong, hum, thud, touch, press, whoosh;
+    static AudioClip correct, wrong, hum, thud, touch, press, whoosh, arrive;
 
     // Clips made at runtime are destroyed when Play mode ends, but with domain reload disabled
     // (Enter Play Mode Options) these static fields survive into the next session. `== null` uses Unity's
@@ -18,7 +18,10 @@ public static class PlaceholderAudio
     public static AudioClip Press => press == null ? press = Decaying("Press", 1046f, 0.06f, 60f, 0f) : press;
     // Soft noise swell for teleporting.
     public static AudioClip Whoosh => whoosh == null ? whoosh = NoiseSwell("Whoosh", 0.35f) : whoosh;
-    public static AudioClip Hum => hum == null ? hum = HumPulse("Hum", 110f, 0.8f) : hum;
+    // Gentle "you have arrived" after a teleport: two soft, low bell notes (G4 -> C5) with a slow attack. No noise,
+    // nothing sharp (the old whoosh was too loud/harsh).
+    public static AudioClip Arrive => arrive == null ? arrive = SoftChime("Arrive", new[] { 392f, 523f }, 0.22f, 0.5f) : arrive;
+    public static AudioClip Hum =>hum == null ? hum = HumPulse("Hum", 110f, 0.8f) : hum;
     public static AudioClip Thud => thud == null ? thud = Decaying("Thud", 70f, 0.25f, 18f, 0.5f) : thud;
     public static AudioClip Touch => touch == null ? touch = Decaying("Touch", 1568f, 0.08f, 40f, 0f) : touch;
 
@@ -37,6 +40,29 @@ public static class PlaceholderAudio
                 data[n * noteSamples + i] = Mathf.Sin(2f * Mathf.PI * frequencies[n] * t) * fadeIn * fadeOut * gain;
             }
         }
+        return Create(name, data);
+    }
+
+    // Overlapping soft bell notes: 20 ms fade in, long exponential tail, a quiet octave overtone for warmth.
+    static AudioClip SoftChime(string name, float[] frequencies, float noteSpacing, float tail)
+    {
+        int step = (int)(SampleRate * noteSpacing);
+        int length = step * (frequencies.Length - 1) + (int)(SampleRate * tail * 3f);
+        var data = new float[length];
+        for (int n = 0; n < frequencies.Length; n++)
+        {
+            for (int i = 0; i + n * step < length; i++)
+            {
+                float t = (float)i / SampleRate;
+                float fadeIn = Mathf.Min(1f, t / 0.02f);
+                float env = fadeIn * Mathf.Exp(-t / tail);
+                float wave = Mathf.Sin(2f * Mathf.PI * frequencies[n] * t) + 0.2f * Mathf.Sin(4f * Mathf.PI * frequencies[n] * t);
+                data[n * step + i] += wave * env * 0.3f;
+            }
+        }
+        // fade the very end so it never clicks
+        int fade = SampleRate / 50;
+        for (int i = 0; i < fade; i++) data[length - 1 - i] *= (float)i / fade;
         return Create(name, data);
     }
 

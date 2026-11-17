@@ -1,0 +1,48 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+// MED5 > Set Up Feedback Sounds (after pilot test 1):
+// - every ArtifactRoom: wrong choice -> narrator says Narration/Incorrect ("Hov, det er vidst ikke helt rigtigt")
+//   after the soft wrong tone (tryAgainClip);
+// - GuidedNavigation: teleport sound back on, as a quiet two-note arrival chime (empty clip = PlaceholderAudio.Arrive)
+//   at volume 0.25, instead of the old loud whoosh.
+// Safe to run again. Save the scene afterwards.
+public static class FeedbackSoundsSetup
+{
+    const string IncorrectPath = "Assets/Audio/Narration/Incorrect.mp3";
+
+    [MenuItem("MED5/Set Up Feedback Sounds")]
+    static void Setup()
+    {
+        var log = new System.Text.StringBuilder();
+        var incorrect = AssetDatabase.LoadAssetAtPath<AudioClip>(IncorrectPath);
+        if (incorrect == null) log.AppendLine("Missing " + IncorrectPath + " (wrong-choice voice not set).");
+
+        var rooms = Object.FindObjectsByType<ArtifactRoom>(FindObjectsInactive.Include);
+        foreach (var room in rooms)
+        {
+            if (incorrect == null) break;
+            var so = new SerializedObject(room);
+            so.FindProperty("tryAgainClip").objectReferenceValue = incorrect;
+            so.ApplyModifiedProperties();
+            log.AppendLine($"{room.name}: wrong choice -> \"{incorrect.name}\"");
+        }
+
+        var nav = Object.FindAnyObjectByType<GuidedNavigation>(FindObjectsInactive.Include);
+        if (nav != null)
+        {
+            var so = new SerializedObject(nav);
+            so.FindProperty("teleportSound").boolValue = true;
+            so.FindProperty("teleportClip").objectReferenceValue = null; // -> gentle arrival chime
+            so.FindProperty("teleportVolume").floatValue = 0.25f;
+            so.ApplyModifiedProperties();
+            log.AppendLine("Teleport: soft arrival chime on, volume 0.25.");
+        }
+        else log.AppendLine("No GuidedNavigation in the scene.");
+
+        if (rooms.Length > 0) EditorSceneManager.MarkSceneDirty(rooms[0].gameObject.scene);
+        Debug.Log("[Set Up Feedback Sounds]\n" + log);
+        EditorUtility.DisplayDialog("Set Up Feedback Sounds", log + "\nSave the scene to keep the changes.", "OK");
+    }
+}

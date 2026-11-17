@@ -112,7 +112,8 @@ public class ArtifactRoom : MonoBehaviour
     [SerializeField, Min(0f)] float resultDelay = 0.2f;
     [Tooltip("Optional short encouraging voice line after a correct choice (e.g. \"Godt gået!\"). Not recorded yet.")]
     [SerializeField] AudioClip encouragementClip;
-    [Tooltip("Optional short, friendly voice line after a wrong choice (e.g. \"Ikke helt, prøv den anden\"). Not recorded yet.")]
+    [Tooltip("Short, friendly voice line after a wrong choice: Narration/Incorrect (\"Hov, det er vidst ikke helt rigtigt\"). " +
+             "Set by MED5 > Set Up Feedback Sounds. No new choice is accepted while it plays.")]
     [SerializeField] AudioClip tryAgainClip;
     [Tooltip("Seconds after a wrong choice before another choice is accepted (prevents double presses).")]
     [SerializeField, Min(0f)] float wrongChoiceCooldown = 1f;
@@ -820,7 +821,12 @@ public class ArtifactRoom : MonoBehaviour
         AudioSource.PlayClipAtPoint(wrongClip, chosen.transform.position, wrongVolume);
         if (controls != null) controls.Haptic(hand, controls.WrongHaptic);
         if (tryAgainClip != null && narrator != null)
-            StartCoroutine(SpeakAfter(wrongClip != null ? wrongClip.length : 0.5f, tryAgainClip));
+        {
+            float delay = wrongClip != null ? wrongClip.length : 0.5f;
+            StartCoroutine(SpeakAfter(delay, tryAgainClip));
+            // Don't accept the next choice while the narrator is still saying "Hov, det er vidst ikke helt rigtigt".
+            nextChoiceTime = Mathf.Max(nextChoiceTime, Time.time + delay + tryAgainClip.length);
+        }
         onWrongChoice.Invoke();
     }
 
