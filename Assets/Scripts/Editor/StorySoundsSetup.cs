@@ -27,8 +27,10 @@ public static class StorySoundsSetup
 
     static AudioClip Load(string file)
     {
-        var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(Root + file + ".mp3");
-        if (clip == null) Debug.LogWarning($"[Set Up Story Sounds] Missing clip: {Root}{file}.mp3");
+        // ".mp3" by default; pass an explicit extension (e.g. ".wav") for other formats.
+        string path = Root + file + (System.IO.Path.HasExtension(file) ? "" : ".mp3");
+        var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        if (clip == null) Debug.LogWarning($"[Set Up Story Sounds] Missing clip: {path}");
         return clip;
     }
 
@@ -105,12 +107,13 @@ public static class StorySoundsSetup
             case "Struensee øksen":
                 // Current recording transcript: sentence 1 ends at 3.070 s; sentence 2 starts at 3.710 s.
                 // Sentence 2 ends at 9.030 s; the final sentence starts at 9.570 s.
-                // Group 1: crowds, footsteps, sharpening. Group 2: execution, landing, gasp.
-                return (null, new List<RoomSoundscape.Cue>
+                // Same pattern as the other rooms: the crowd (Folkemængde) is the room's background loop and the
+                // short effects play in the sentence pauses (3.12-3.68 s and 8.94-9.52 s measured in the recording).
+                // Group 1: Struensee walks up + the axe is sharpened. Group 2: execution, head lands, gasp.
+                // The footsteps are a 4 s cut of "fodtrin lyd struense" (10.7 s) so the voice isn't paused too long.
+                return ("Struensee/Folkemængde", new List<RoomSoundscape.Cue>
                 {
-                    C("Folkemængden til venstre", "Struensee/Folkemænge 1", 3.39f, V(-4, 0, -1), vol: 0.85f, blend: 0.6f, atm: true, listenerRelative: true),
-                    C("Folkemængden til højre", "Struensee/Folkemængde 2", 3.39f, V(4, 0, -1), vol: 0.85f, blend: 0.6f, atm: true, listenerRelative: true),
-                    C("Struensee går op på skafottet fra venstre", "Struensee/fodtrin lyd struense", 3.39f, V(-3, -1.4, 1), V(0.3, -1.4, 1.5), vol: 1f, listenerRelative: true),
+                    C("Struensee går op på skafottet fra venstre", "Struensee/fodtrin lyd struense kort.wav", 3.39f, V(-3, -1.4, 1), V(0.3, -1.4, 1.5), vol: 1f, listenerRelative: true),
                     C("Bødlen sliber øksen til højre", "Struensee/Axe sharpening", 3.39f, V(1.5, -0.3, 1.5), vol: 1f, listenerRelative: true),
                     C("Halshugningen foran dig", "Struensee/halshugning", 9.30f, V(0, -0.2, 1.3), vol: 1f, listenerRelative: true),
                     C("Hovedet lander", "Struensee/Hoved lander", 9.30f, V(0.4, -1.5, 1.1), vol: 1f, listenerRelative: true),

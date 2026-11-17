@@ -5329,7 +5329,7 @@ MonoBehaviour:
   beaconVolume: 0.5
   beaconMinDistance: 1
   beaconMaxDistance: 20
-  ambienceClip: {fileID: 0}
+  ambienceClip: {fileID: 8300000, guid: 3d1d238265847e24aad714078f476c74, type: 3}
   ambienceVolume: 0.3
   roomHalfLength: 6
   duckWhileTalking: 0.3
@@ -5378,30 +5378,8 @@ MonoBehaviour:
   duckWhileTalking: 0.25
   logCues: 1
   cues:
-  - label: "Folkem\xE6ngden til venstre"
-    clip: {fileID: 8300000, guid: 0dc36cdfb553a2447a86608610e66aaf, type: 3}
-    time: 3.39
-    from: {x: -4, y: 0, z: -1}
-    to: {x: -4, y: 0, z: -1}
-    listenerRelative: 1
-    moveTime: 0
-    volume: 0.85
-    spatialBlend: 0.6
-    doppler: 0
-    atmosphere: 1
-  - label: "Folkem\xE6ngden til h\xF8jre"
-    clip: {fileID: 8300000, guid: 21c644367c002f448bb158f16cd29505, type: 3}
-    time: 3.39
-    from: {x: 4, y: 0, z: -1}
-    to: {x: 4, y: 0, z: -1}
-    listenerRelative: 1
-    moveTime: 0
-    volume: 0.85
-    spatialBlend: 0.6
-    doppler: 0
-    atmosphere: 1
   - label: "Struensee g\xE5r op p\xE5 skafottet fra venstre"
-    clip: {fileID: 8300000, guid: c30b1c8c82acc424485f10ae3e643d15, type: 3}
+    clip: {fileID: 8300000, guid: ec8731ae8cca4642907cd8fa3642cbd7, type: 3}
     time: 3.39
     from: {x: -3, y: -1.4, z: 1}
     to: {x: 0.3, y: -1.4, z: 1.5}

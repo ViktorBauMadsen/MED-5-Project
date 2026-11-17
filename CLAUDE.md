@@ -214,3 +214,9 @@ Designed first and foremost for **blind / visually impaired players**, but also 
 - 2026-11-12: Side guide threshold (user still felt a faint buzz far away): `sideGuideRange` 0.7 m is now a hard cutoff,
   no vibration at all beyond it; `sideGuideFarStrength` default 0 (fades in from nothing); buzzes below
   `sideGuideMinFelt` 0.02 aren't sent (with curve 12 the buzz is effectively felt from ~20 cm).
+- 2026-11-17: Struensee øksen story sounds finished in the friend's "pause the narrator" style (`RoomSoundscape
+  .pauseNarrationForCues`: voice pauses at a sentence break, the cue group plays in order, voice resumes). Pauses measured
+  in "Struense audio intro": 3.12-3.68 s and 8.94-9.52 s (cues at 3.39 / 9.30 s). The new single crowd recording
+  `Struensee/Folkemængde.mp3` (23.6 s, replaces Folkemænge 1 / Folkemængde 2) is the room's ambience loop, like the other
+  rooms' background sounds. Footsteps use `fodtrin lyd struense kort.wav` (first 4 s of the 10.7 s clip, faded) so the
+  voice isn't paused too long. `StorySoundsSetup.Load` accepts an explicit extension (".wav").
