@@ -133,6 +133,7 @@ public class DesktopPlaytest : MonoBehaviour
     }
 
     string status = "";
+    EndQuiz quiz;
 
     void Status(string text)
     {
@@ -151,6 +152,9 @@ public class DesktopPlaytest : MonoBehaviour
     void OnGUI()
     {
         if (!showHelp) return;
+        if (quiz == null) quiz = FindAnyObjectByType<EndQuiz>();
+        if (quiz != null && !string.IsNullOrEmpty(quiz.CurrentText))
+            GUI.Box(new Rect(10, 144, 620, 70), "QUIZ (1 / 2 = hear answer again, left / right click = answer)\n" + quiz.CurrentText);
         GUI.Box(new Rect(10, 10, 420, 128),
             "DESKTOP PLAYTEST (no headset)\n" +
             "1 / 2: side button L / R = hear left / right description\n" +

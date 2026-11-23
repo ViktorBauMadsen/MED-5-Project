@@ -127,6 +127,7 @@ public class ArtifactRoom : MonoBehaviour
     // Fired when the artifact intro starts (story sound effects in RoomSoundscape are timed from here).
     public event System.Action IntroStarted;
     public AudioClip ArtifactIntroClip => artifactIntroClip;
+    public string ArtifactName => artifactName;
     // True once the room's story has been told (choices are ignored before that). Always true without a narrator.
     public bool StoryFinished { get; private set; }
     // The narrator or one of this room's artifact descriptions is speaking.
@@ -144,6 +145,7 @@ public class ArtifactRoom : MonoBehaviour
     MuseumControls controls;
     GuidedNavigation navigation;
     bool introPlayed;
+    bool arrivalLogged;
     float enteredAt = -1f;
 
     readonly int[] reach = { -1, -1 }; // per hand: 0 = A, 1 = B, -1 = nothing in reach
@@ -334,11 +336,15 @@ public class ArtifactRoom : MonoBehaviour
             return;
         }
         if (enteredAt < 0f)
+        {
             enteredAt = Time.time;
+            if (!arrivalLogged) { arrivalLogged = true; SessionLogger.RoomEvent(this, "Arrived"); }
+        }
         if (Time.time < enteredAt + introDelay)
             return; // a short quiet moment after arriving
         introPlayed = true;
         narrator.PlaySequence(artifactIntroClip, narrator.RoomIntroClip);
+        SessionLogger.RoomEvent(this, "StoryStarted");
         IntroStarted?.Invoke();
         StartCoroutine(WaitForStoryToEnd());
     }
@@ -350,7 +356,14 @@ public class ArtifactRoom : MonoBehaviour
         while (narrator != null && narrator.IsSpeaking)
             yield return null;
         StoryFinished = true;
+        SessionLogger.RoomEvent(this, "StoryFinished", "choosing possible");
     }
+
+    // For the session log: "Real" / "Fake".
+    string Target(XRBaseInteractable artifact) => artifact == null ? "" : artifact == correct ? "Real" : "Fake";
+
+    // Why a press is ignored before the story is over (for the session log).
+    string NotYetReason => introPlayed ? "BlockedStory" : "BlockedNotArrived";
 
     // Tracks which artifact each hand is within reach of; a new one = click + buzz (+ its description in OneButton).
     void UpdateReach()
@@ -448,6 +461,7 @@ public class ArtifactRoom : MonoBehaviour
         if (!StoryFinished && narrator != null)
         {
             controls.Haptic(hand, controls.NotYetHaptic); // still telling the story
+            SessionLogger.Press(this, SessionLogger.PressKind.Listen, hand, Target(SideArtifact(hand)), NotYetReason);
             return;
         }
         if (narrator != null && narrator.IsSpeaking)
@@ -455,6 +469,7 @@ public class ArtifactRoom : MonoBehaviour
         var artifact = SideArtifact(hand);
         PlayDescription(artifact);
         controls.Haptic(hand, controls.ListenHaptic);
+        SessionLogger.Press(this, SessionLogger.PressKind.Listen, hand, Target(artifact), "Played");
     }
 
     // SideListenTopChoose: top-back button = choose that side's artifact.
@@ -465,6 +480,7 @@ public class ArtifactRoom : MonoBehaviour
         if (!StoryFinished && narrator != null)
         {
             controls.Haptic(hand, controls.NotYetHaptic);
+            SessionLogger.Press(this, SessionLogger.PressKind.Choose, hand, Target(SideArtifact(hand)), NotYetReason);
             return;
         }
         Choose(SideArtifact(hand), hand);
@@ -755,10 +771,20 @@ public class ArtifactRoom : MonoBehaviour
 
     void Choose(XRBaseInteractable chosen, Hand hand)
     {
-        if (chosen == null || IsSolved || !IsActive || choosing || Time.time < nextChoiceTime)
+        if (chosen == null || IsSolved || !IsActive)
             return;
+        if (choosing || Time.time < nextChoiceTime)
+        {
+            // The previous result / "Hov, det er vidst ikke helt rigtigt" is still playing.
+            SessionLogger.Press(this, SessionLogger.PressKind.Choose, hand, Target(chosen), "BlockedWait");
+            return;
+        }
         if (!StoryFinished && narrator != null)
+        {
+            SessionLogger.Press(this, SessionLogger.PressKind.Choose, hand, Target(chosen), NotYetReason);
             return; // still telling the story: listen first
+        }
+        SessionLogger.Press(this, SessionLogger.PressKind.Choose, hand, Target(chosen), chosen == correct ? "Correct" : "Wrong");
         StartCoroutine(ChooseRoutine(chosen, hand));
     }
 
@@ -797,6 +823,7 @@ public class ArtifactRoom : MonoBehaviour
             door.SetActive(false);
         if (display != null)
             StartCoroutine(HideDisplayAfterDelay());
+        SessionLogger.RoomEvent(this, "Solved");
         onSolved.Invoke();
 
         // Short encouragement, then the optional extra information offer. Waits for the chime to finish.

@@ -241,3 +241,27 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   vidst ikke helt rigtigt", 2.6 s) via `ArtifactRoom.tryAgainClip`; no new choice is accepted until it has finished.
   **MED5 > Set Up Feedback Sounds** assigns both in the scene (save afterwards). Still open from the pilot: controls
   forgotten (tape on buttons / reminder), "choose" instructions repeated every room, no "your turn" signal after the story.
+- 2026-11-23: Supervisor meeting 18 Nov: test seated, log presses + time per room/total, game is for sighted AND blind.
+  `SessionLogger` (Museum root; auto-added at Play if missing, **MED5 > Add Session Logger** to set participant ID /
+  group / note in the inspector). Two CSVs per session in `Application.persistentDataPath/Logs` (Quest:
+  `/sdcard/Android/data/com.UnityTechnologies.com.unity.template.urpblank/files/Logs`, PC: **MED5 > Open Log Folder**):
+  `<date_time>_S<nnn>-<device>_events.csv` (timeline, flushed every row) and `_summary.csv` (per room + TOTAL, rewritten
+  after each solved room / pause / quit). Session number auto-increments per device (PlayerPrefs). Rooms report via
+  `SessionLogger.Press(room, kind, hand, Real/Fake, outcome)` / `RoomEvent(room, Arrived|StoryStarted|StoryFinished|Solved)`;
+  outcomes Played / Correct / Wrong / BlockedStory / BlockedNotArrived / BlockedWait. Presses no room handled are logged
+  with context (GameIntro / Tutorial / BetweenRooms / GameFinished). Also narration start/end/skip, teleports, height
+  calibration, app pause. Summary times: room_total (arrival -> solved), story_s, choice_time_s (= active time, story
+  finished -> solved). Time = real time since session start.
+- 2026-11-23: Seated play: `GuidedNavigation.calibrateEyeHeight` (default on, headset only): after recenter (start + every
+  headset recenter) the Camera Offset is moved so the eyes are at `targetEyeHeight` 1.6 m; re-applied if XR Origin resets
+  the offset; keyboard H recalibrates. Seat the player BEFORE starting (or recenter the headset after they sit).
+- 2026-11-23: End quiz (`EndQuiz`, Museum root; auto-added at Play if missing; **MED5 > Set Up End Quiz** adds it +
+  assigns clips from `Assets/Audio/Narration/Quiz` by name "Quiz intro/outro", "Quiz N spørgsmål/venstre/højre").
+  Purpose: did players learn about the artifacts. Starts after every room is solved + the auto teleport to the final stop
+  (`GuidedNavigation.StopCount`) + `startDelay`. 5 easy two-choice questions (one per artifact, correct side alternates
+  L,R,R,L,R), written from general facts, NOT checked against the recorded narration (no transcripts exist; no Danish TTS
+  voice / Whisper on this PC). Text + script: `Docs/Quiz manuskript.md`. Question -> left answer (3D, from the left)
+  -> right answer; then side button = replay that answer, top button = choose (before that: notYet taps). No right/wrong
+  feedback by default (`revealAnswer` off). Unrecorded question = soft bell + `readAloudTime` 8 s for the facilitator to
+  read it aloud. Logged: QuizPress / QuizAnswer rows, `<session>_quiz.csv`, "# quiz score" line in the summary.
+  DesktopPlaytest shows the current question text.

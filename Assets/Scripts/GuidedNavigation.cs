@@ -77,6 +77,14 @@ public class GuidedNavigation : MonoBehaviour
     [Tooltip("Also turn the rig so the player's current facing direction looks along the path.")]
     [SerializeField] bool alignFacingOnRecenter = true;
 
+    [Header("Seated play: eye height")]
+    [Tooltip("Players sit (supervisor meeting 18 Nov). When tracking starts and on every headset recenter, the rig's " +
+             "Camera Offset is moved so the player's eyes are at Target Eye Height, whatever their real (seated) height. " +
+             "Hands move with it, so the artifacts are where a standing player would have them. Headset only " +
+             "(DesktopPlaytest sets its own height). Keyboard H recalibrates (e.g. in the Editor with Link).")]
+    [SerializeField] bool calibrateEyeHeight = true;
+    [SerializeField, Range(1f, 2f)] float targetEyeHeight = 1.6f;
+
     [Header("Bump feedback")]
     [Tooltip("Played when the player bumps into something. A placeholder thud is used if empty.")]
     [SerializeField] AudioClip bumpClip;
@@ -96,6 +104,8 @@ public class GuidedNavigation : MonoBehaviour
     // Set by e.g. the tutorial to hold the player in place until a step is done.
     public bool TeleportBlocked { get; set; }
     public int CurrentStop { get; private set; }
+    // Number of stops (start, one per room, final room). The last one is the final room.
+    public int StopCount => stops.Count;
     // Fired after every teleport.
     public event Action Teleported;
 
@@ -195,6 +205,41 @@ public class GuidedNavigation : MonoBehaviour
         while (xrOrigin.Camera.transform.localPosition.sqrMagnitude < 0.01f && Time.time < timeout)
             yield return null;
         Recenter();
+        CalibrateEyeHeight();
+    }
+
+    float appliedOffsetY = float.NaN; // Camera Offset height set by CalibrateEyeHeight (NaN = not calibrated)
+
+    // Moves the Camera Offset up / down so the head ends up `targetEyeHeight` above the rig's floor.
+    public void CalibrateEyeHeight()
+    {
+        if (!calibrateEyeHeight || xrOrigin == null || xrOrigin.CameraFloorOffsetObject == null
+            || !XRSettings.isDeviceActive)
+            return;
+        var offset = xrOrigin.CameraFloorOffsetObject.transform;
+        float eye = xrOrigin.CameraInOriginSpaceHeight; // includes the current offset
+        var p = offset.localPosition;
+        float before = p.y;
+        p.y = Mathf.Clamp(p.y + targetEyeHeight - eye, -1f, 1.5f);
+        offset.localPosition = p;
+        appliedOffsetY = p.y;
+        Physics.SyncTransforms();
+        float real = eye - before; // the player's tracked head height above the real floor
+        Debug.Log($"[GuidedNavigation] Eye height calibrated: real head height {real:F2} m -> offset {p.y:+0.00;-0.00} m " +
+                  $"(eyes at {targetEyeHeight:F2} m)");
+        SessionLogger.Info("HeightCalibrated", $"real head height {real:F2} m; offset {p.y:F2} m; target {targetEyeHeight:F2} m");
+    }
+
+    // XR Origin resets the Camera Offset when tracking (re)initialises; calibrate again if that happened.
+    // Keyboard H = recalibrate by hand.
+    void KeepEyeHeight()
+    {
+        if (!calibrateEyeHeight || float.IsNaN(appliedOffsetY) || xrOrigin.CameraFloorOffsetObject == null)
+            return;
+        var keyboard = UnityEngine.InputSystem.Keyboard.current;
+        bool manual = keyboard != null && keyboard.hKey.wasPressedThisFrame;
+        if (manual || Mathf.Abs(xrOrigin.CameraFloorOffsetObject.transform.localPosition.y - appliedOffsetY) > 0.001f)
+            CalibrateEyeHeight();
     }
 
     // Moves (and optionally turns) the rig so the head is on the path's center line, facing along the path.
@@ -330,6 +375,7 @@ public class GuidedNavigation : MonoBehaviour
         if (xrOrigin == null)
             return;
 
+        KeepEyeHeight();
         // Other scripts (e.g. the narrator unlocking movement after the intro) may switch providers back on.
         DisableJump();
         ApplyLocomotionMode();
@@ -569,6 +615,7 @@ public class GuidedNavigation : MonoBehaviour
         Physics.SyncTransforms(); // the CharacterController keeps its own copy of the position
         lockedRigX = RigX();
         CurrentStop = index;
+        SessionLogger.Info("TeleportTo", $"stop {index}{(stops[index].room != null ? " (" + stops[index].room.name + ")" : "")}");
 
         if (teleportSound)
             AudioSource.PlayClipAtPoint(teleportClip, head.position, teleportVolume);
