@@ -278,3 +278,26 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   guide/touch times, guide/touch -> choice, head turn / look-aways, turned toward sounds, help counts; skips column
   removed. `Group` enum got Blind / LowVision / SightedBlindfolded (appended). Narration skip is Editor-only now
   (`MuseumNarrator.skipInBuilds` off): not a feature of the participant build.
+- 2026-11-24: End quiz changed to TRUE / FALSE (team decision): per question the narrator reads the question + ONE
+  answer (`EndQuiz.statements`: question, answer, isTrue; clips "Quiz N spørgsmål" + "Quiz N svar"); top button of
+  `trueHand` (Right) = Sandt, other hand = Falsk; side button (either) = hear question + answer again. Order S,F,S,F,S;
+  false answers from the team's script (regnfrakke, solgt på DBA). Field renamed `questions` -> `statements`, so the
+  scene's old saved questions are ignored (re-run **MED5 > Set Up End Quiz** after recording). Quiz intro now ends the
+  story ("én sidste prøve" before the artifacts go back into the exhibition) and explains right = true, left = false.
+  `_quiz.csv` columns: question, answer_text, answer_is_true, answered_true, hand, correct, answer_time_s, replays.
+- 2026-11-24: Quiz recordings in `Assets/Audio/Narration/Final Quiz` ("Intro til sidste spørgerunde", "Outro", and per
+  artifact folder Uroksen / Hvalfanger / Egtvedpigen / Guldhornene / Struensee: "Sidste spørgsmål rigtig / forkert /
+  slutning"). EndQuiz field now `artifactQuestions` (artifact folder, question, trueText, falseText, isTrue, trueClip,
+  falseClip, endingClip): plays the true OR false version, then the ending; `randomizeVersions` (off) picks per session.
+  **MED5 > Set Up End Quiz** assigns by folder + "rigtig/forkert/slutning" (run + saved; EndQuiz is now in the scene).
+  `GuidedNavigation.nextRoomClip` = "Voiceover der fører dig til nyt rum", said before EVERY automatic teleport (first
+  room, after each solve, and to the final quiz room); the teleport waits for it. Assigned by **MED5 > Set Up Feedback
+  Sounds** (run + saved).
+- 2026-11-24: Quiz order fixed: "slutning" is the QUESTION and plays first, then the true/false statement (rigtig /
+  forkert); replay = same order. Room intros: `MuseumNarrator.TakeRoomIntro()` gives the full "Room intro" (explains the
+  controls) only in the first room; rooms 2-5 get `shortRoomIntroClip` = "Vælg imellem de to genstande" (2.4 s; user:
+  the full one was too long + repetitive). Assigned by **MED5 > Set Up Feedback Sounds** (run + saved).
+- 2026-11-24: Clearer "it worked" buzzes (classmate feedback: a press should be felt, not just made). `listenHaptic`
+  0.2/0.05 s -> 0.5/0.1 s (felt on top of the side guide), `pressHaptic` 0.4/0.05 s -> 0.5/0.08 s. Choose presses while
+  the result / "Hov, det er vidst..." still plays (BlockedWait) now give the `notYetHaptic` taps instead of nothing, so
+  no press is ever silent. Scene doesn't save these fields, so the code defaults apply.

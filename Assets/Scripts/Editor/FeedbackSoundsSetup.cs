@@ -11,6 +11,8 @@ using UnityEngine;
 public static class FeedbackSoundsSetup
 {
     const string IncorrectPath = "Assets/Audio/Narration/Incorrect.mp3";
+    const string NextRoomPath = "Assets/Audio/Narration/Voiceover der fører dig til nyt rum.mp3";
+    const string ShortRoomIntroPath = "Assets/Audio/Narration/Vælg imellem de to genstande.mp3";
 
     [MenuItem("MED5/Set Up Feedback Sounds")]
     static void Setup()
@@ -29,6 +31,17 @@ public static class FeedbackSoundsSetup
             log.AppendLine($"{room.name}: wrong choice -> \"{incorrect.name}\"");
         }
 
+        var narrator = Object.FindAnyObjectByType<MuseumNarrator>(FindObjectsInactive.Include);
+        var shortIntro = AssetDatabase.LoadAssetAtPath<AudioClip>(ShortRoomIntroPath);
+        if (narrator != null)
+        {
+            var so = new SerializedObject(narrator);
+            so.FindProperty("shortRoomIntroClip").objectReferenceValue = shortIntro;
+            so.ApplyModifiedProperties();
+            log.AppendLine(shortIntro != null ? $"Rooms 2-5: \"{shortIntro.name}\" instead of the full room intro."
+                                              : "Missing " + ShortRoomIntroPath + " (full room intro in every room).");
+        }
+
         var nav = Object.FindAnyObjectByType<GuidedNavigation>(FindObjectsInactive.Include);
         if (nav != null)
         {
@@ -36,8 +49,12 @@ public static class FeedbackSoundsSetup
             so.FindProperty("teleportSound").boolValue = true;
             so.FindProperty("teleportClip").objectReferenceValue = null; // -> gentle arrival chime
             so.FindProperty("teleportVolume").floatValue = 0.25f;
+            var nextRoom = AssetDatabase.LoadAssetAtPath<AudioClip>(NextRoomPath);
+            so.FindProperty("nextRoomClip").objectReferenceValue = nextRoom;
             so.ApplyModifiedProperties();
             log.AppendLine("Teleport: soft arrival chime on, volume 0.25.");
+            log.AppendLine(nextRoom != null ? $"Before every automatic teleport: \"{nextRoom.name}\"."
+                                            : "Missing " + NextRoomPath + " (no voice before teleports).");
         }
         else log.AppendLine("No GuidedNavigation in the scene.");
 

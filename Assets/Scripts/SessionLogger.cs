@@ -454,24 +454,27 @@ public class SessionLogger : MonoBehaviour
     }
 
     // One answered quiz question: an event row + a row in <session>_quiz.csv.
-    public static void QuizAnswer(int question, string text, Hand correctSide, Hand chosen, bool correct,
-                                  float answerTime, int replaysLeft, int replaysRight)
+    // True / false quiz: the player heard one answer (`answerTrue` = it was true) and said true or false.
+    public static void QuizAnswer(int question, string text, string answerText, bool answerTrue, bool answeredTrue,
+                                  Hand chosen, bool correct, float answerTime, int replays)
     {
         if (instance == null) return;
         var s = instance;
-        s.WriteRow("Quiz", "", "QuizAnswer", chosen.ToString(), correctSide.ToString(), correct ? "Correct" : "Wrong",
-                   $"Q{question}: {text}");
+        string Word(bool b) => b ? "True" : "False";
+        s.WriteRow("Quiz", "", "QuizAnswer", chosen.ToString(), "answer is " + Word(answerTrue), correct ? "Correct" : "Wrong",
+                   $"Q{question}: {text} / {answerText}; answered {Word(answeredTrue)}; {answerTime.ToString("F1", Inv)} s; " +
+                   $"replays {replays}");
         if (s.quizPath == null) return;
         try
         {
             if (!File.Exists(s.quizPath))
-                File.WriteAllText(s.quizPath, "session,participant,group,question,question_text,correct_side,chosen_side," +
-                                              "correct,answer_time_s,replays_left,replays_right\n", new UTF8Encoding(false));
+                File.WriteAllText(s.quizPath, "session,participant,group,question,question_text,answer_text,answer_is_true," +
+                                              "answered_true,hand,correct,answer_time_s,replays\n", new UTF8Encoding(false));
             File.AppendAllText(s.quizPath, string.Join(",", new[]
             {
-                s.SessionName, s.participantId, s.group.ToString(), question.ToString(Inv), text, correctSide.ToString(),
-                chosen.ToString(), correct ? "1" : "0", answerTime.ToString("F1", Inv), replaysLeft.ToString(Inv),
-                replaysRight.ToString(Inv),
+                s.SessionName, s.participantId, s.group.ToString(), question.ToString(Inv), text, answerText,
+                answerTrue ? "1" : "0", answeredTrue ? "1" : "0", chosen.ToString(), correct ? "1" : "0",
+                answerTime.ToString("F1", Inv), replays.ToString(Inv),
             }.Select(Csv)) + "\n", new UTF8Encoding(false));
         }
         catch (Exception e)

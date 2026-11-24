@@ -30,6 +30,22 @@ public class MuseumNarrator : MonoBehaviour
     [SerializeField] InputAction skipAction = new InputAction("Skip", InputActionType.Button);
 
     public AudioClip RoomIntroClip => roomIntroClip;
+
+    [Tooltip("Played after the artifact intro in every room EXCEPT the first (\"Vælg imellem de to genstande\"); the " +
+             "first room gets the full Room Intro that explains the controls. Empty = the full one every time.")]
+    [SerializeField] AudioClip shortRoomIntroClip;
+    bool fullRoomIntroGiven;
+
+    // The full room intro the first time, the short reminder after that.
+    public AudioClip TakeRoomIntro()
+    {
+        if (!fullRoomIntroGiven || shortRoomIntroClip == null)
+        {
+            fullRoomIntroGiven = true;
+            return roomIntroClip;
+        }
+        return shortRoomIntroClip;
+    }
     public bool IsGameIntroPlaying { get; private set; }
     // True while any narration is playing (or a sequence is between clips).
     public bool IsSpeaking => sequence != null || (source != null && source.isPlaying);
@@ -74,6 +90,7 @@ public class MuseumNarrator : MonoBehaviour
         AudioLevel.TargetRms = targetLoudness;
         AudioLevel.Leveled(gameIntroClip);
         AudioLevel.Leveled(roomIntroClip);
+        AudioLevel.Leveled(shortRoomIntroClip);
     }
 
     void OnEnable()

@@ -3050,6 +3050,7 @@ GameObject:
   - component: {fileID: 336679817}
   - component: {fileID: 336679816}
   - component: {fileID: 336679818}
+  - component: {fileID: 336679819}
   m_Layer: 0
   m_Name: Museum
   m_TagString: Untagged
@@ -3079,6 +3080,7 @@ MonoBehaviour:
   autoTeleport: 1
   autoTeleportDelay: 1.5
   pauseBeforeFirstTeleport: 2
+  nextRoomClip: {fileID: 8300000, guid: fc7a56630eeb4e44f94df9eb7f44fcef, type: 3}
   manualTeleport: 0
   stickThreshold: 0.7
   allowTeleportBack: 1
@@ -3089,6 +3091,8 @@ MonoBehaviour:
   armReach: 0.6
   recenterOnStart: 1
   alignFacingOnRecenter: 1
+  calibrateEyeHeight: 1
+  targetEyeHeight: 1.6
   bumpClip: {fileID: 0}
   bumpVolume: 0.8
   bumpHapticAmplitude: 0.6
@@ -3134,6 +3138,7 @@ MonoBehaviour:
   volume: 1
   targetLoudness: 0.1
   allowSkip: 1
+  skipInBuilds: 0
   skipAction:
     m_Name: Skip
     m_Type: 1
@@ -3144,6 +3149,70 @@ MonoBehaviour:
     m_SingletonActionBindings: []
     m_Flags: 0
     m_Priority: 0
+  shortRoomIntroClip: {fileID: 8300000, guid: 8bb275d50c490154aab2f7002cbebdc0, type: 3}
+--- !u!114 &336679819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 336679815}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0069d227be58d52408c92f8062ef178f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EndQuiz
+  runQuiz: 1
+  introClip: {fileID: 8300000, guid: 06a48c45f89c19e4da637160c3fa69c2, type: 3}
+  outroClip: {fileID: 8300000, guid: 0735767d7a9044c46a0578d44e213e61, type: 3}
+  trueHand: 1
+  randomizeVersions: 0
+  artifactQuestions:
+  - artifact: Uroksen
+    question: "Hvordan d\xF8de uroksen fra Vig?"
+    trueText: "Den blev ramt af j\xE6gernes pile, flygtede og druknede i en s\xF8."
+    falseText: "Den blev gammel og d\xF8de p\xE5 en parkeringsplads."
+    isTrue: 1
+    trueClip: {fileID: 8300000, guid: 9b3dd0bea94d75a45a5ab1d0409437ed, type: 3}
+    falseClip: {fileID: 8300000, guid: 00515dbef9f2bb4459f8dc1178e6e92c, type: 3}
+    endingClip: {fileID: 8300000, guid: 8af1a27a554cd3b4aa6f0d66686f6272, type: 3}
+  - artifact: Hvalfanger
+    question: Hvad var hvalfangerdragten lavet til?
+    trueText: "At holde fangeren t\xF8r og flydende under hvalfangst p\xE5 havet."
+    falseText: Det var en regnfrakke.
+    isTrue: 0
+    trueClip: {fileID: 8300000, guid: 6cbe5917ccb58134491acf13e0ea6046, type: 3}
+    falseClip: {fileID: 8300000, guid: bd9c081121883cc4a9d2e733003536b9, type: 3}
+    endingClip: {fileID: 8300000, guid: 1eb8408cebb7b9b48940431b09c6749c, type: 3}
+  - artifact: Egtvedpigen
+    question: Hvad blev Egtvedpigen begravet i?
+    trueText: En kiste lavet af en udhulet egestamme.
+    falseText: En pyramide af sten.
+    isTrue: 1
+    trueClip: {fileID: 8300000, guid: 56d5a3bd8c59d174281d6269dabcd5c7, type: 3}
+    falseClip: {fileID: 8300000, guid: ceca8657d1e765045be21b2dcf1c932e, type: 3}
+    endingClip: {fileID: 8300000, guid: 432fd965511a834468928515c70cc944, type: 3}
+  - artifact: Guldhornene
+    question: "Hvad skete der med de \xE6gte guldhorn?"
+    trueText: "De blev stj\xE5let og smeltet om."
+    falseText: "De blev solgt p\xE5 DBA."
+    isTrue: 0
+    trueClip: {fileID: 8300000, guid: 3d60cdf55bb913c4892a0e41ade70ce2, type: 3}
+    falseClip: {fileID: 8300000, guid: e96b36280c1411c4eba489c0e9f68a58, type: 3}
+    endingClip: {fileID: 8300000, guid: 1aaddca364c620f4088acc36a143ecba, type: 3}
+  - artifact: Struensee
+    question: "Hvad blev Struensee-\xF8ksen brugt til?"
+    trueText: At halshugge Struensee.
+    falseText: Den blev brugt som en selfiestang.
+    isTrue: 1
+    trueClip: {fileID: 8300000, guid: 522f51204fc2640458cf949adf02379b, type: 3}
+    falseClip: {fileID: 8300000, guid: 7b57ca499d4092746ab7a5eb9d7d64d8, type: 3}
+    endingClip: {fileID: 8300000, guid: 7c156b38e77335b4bb4ff967d60fe176, type: 3}
+  startDelay: 2
+  pauseBetweenQuestions: 1.5
+  gapBetweenParts: 0.4
+  readAloudTime: 6
+  revealAnswer: 0
 --- !u!1 &359428791
 GameObject:
   m_ObjectHideFlags: 0

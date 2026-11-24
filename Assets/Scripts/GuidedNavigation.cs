@@ -56,6 +56,9 @@ public class GuidedNavigation : MonoBehaviour
     [Tooltip("Seconds of quiet after the game intro (and tutorial) before the player is moved to the first artifact, " +
              "so they can take in what they just heard.")]
     [SerializeField, Min(0f)] float pauseBeforeFirstTeleport = 2f;
+    [Tooltip("Said by the narrator right before every automatic teleport (\"Voiceover der fører dig til nyt rum\"), " +
+             "so the player knows they are being moved. Empty = no voice.")]
+    [SerializeField] AudioClip nextRoomClip;
     [Tooltip("Let the player teleport with the stick (W / S on the keyboard) too. Off = only the game moves the player.")]
     [SerializeField] bool manualTeleport = false;
     [Tooltip("How far (0..1) the stick must be pushed to teleport. It must return near the center before the next teleport.")]
@@ -517,8 +520,22 @@ public class GuidedNavigation : MonoBehaviour
         yield return new WaitForSeconds(autoTeleportDelay);
         while (narrator != null && narrator.IsSpeaking)
             yield return null; // e.g. "Godt gået!"
+        if (CurrentStop >= target)
+            yield break;
+        yield return SayNextRoom();
         if (CurrentStop < target)
             TeleportTo(target);
+    }
+
+    // "Du bliver nu ført videre..." before an automatic teleport.
+    IEnumerator SayNextRoom()
+    {
+        if (narrator == null || nextRoomClip == null)
+            yield break;
+        narrator.PlaySequence(nextRoomClip);
+        yield return null; // the narrator starts on the next frame
+        while (narrator.IsSpeaking)
+            yield return null;
     }
 
     // After the game intro (and the tutorial, which normally does this itself), move to the first artifact.
@@ -531,7 +548,11 @@ public class GuidedNavigation : MonoBehaviour
         if (CurrentStop == 0)
             yield return new WaitForSeconds(pauseBeforeFirstTeleport);
         if (AutoTeleport && CurrentStop == 0 && stops.Count > 1)
-            TeleportTo(1);
+        {
+            yield return SayNextRoom();
+            if (CurrentStop == 0)
+                TeleportTo(1);
+        }
     }
 
     public float PauseBeforeFirstTeleport => pauseBeforeFirstTeleport;

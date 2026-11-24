@@ -154,7 +154,9 @@ public class DesktopPlaytest : MonoBehaviour
         if (!showHelp) return;
         if (quiz == null) quiz = FindAnyObjectByType<EndQuiz>();
         if (quiz != null && !string.IsNullOrEmpty(quiz.CurrentText))
-            GUI.Box(new Rect(10, 144, 620, 70), "QUIZ (1 / 2 = hear answer again, left / right click = answer)\n" + quiz.CurrentText);
+            GUI.Box(new Rect(10, 144, 620, 70),
+                $"QUIZ (1 / 2 = hear again, {(quiz.TrueHand == Hand.Right ? "right click = SANDT, left click = FALSK" : "left click = SANDT, right click = FALSK")})\n" +
+                quiz.CurrentText);
         GUI.Box(new Rect(10, 10, 420, 128),
             "DESKTOP PLAYTEST (no headset)\n" +
             "1 / 2: side button L / R = hear left / right description\n" +

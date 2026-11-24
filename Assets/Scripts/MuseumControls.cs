@@ -82,15 +82,15 @@ public class MuseumControls : MonoBehaviour
     [Tooltip("Picking an artifact up (grip scheme only).")]
     [SerializeField] HapticPattern pickUpHaptic = new HapticPattern(0.5f, 0.12f);
     [Tooltip("The main button press was registered (before the result is known).")]
-    [SerializeField] HapticPattern pressHaptic = new HapticPattern(0.4f, 0.05f);
+    [SerializeField] HapticPattern pressHaptic = new HapticPattern(0.5f, 0.08f);
     [Tooltip("Correct answer: three short, strong pulses.")]
     [SerializeField] HapticPattern correctHaptic = new HapticPattern(0.8f, 0.12f, 3, 0.08f);
     [Tooltip("Wrong answer: one soft pulse (not a punishment).")]
     [SerializeField] HapticPattern wrongHaptic = new HapticPattern(0.3f, 0.2f);
     [Tooltip("Teleported to the next / previous stop.")]
     [SerializeField] HapticPattern teleportHaptic = new HapticPattern(0.35f, 0.1f);
-    [Tooltip("A side button started a description (felt in that hand).")]
-    [SerializeField] HapticPattern listenHaptic = new HapticPattern(0.2f, 0.05f);
+    [Tooltip("A side button started a description (felt in that hand). Strong enough to feel on top of the side guide.")]
+    [SerializeField] HapticPattern listenHaptic = new HapticPattern(0.5f, 0.1f);
     [Tooltip("A button was pressed but isn't allowed yet (e.g. during the story): two soft taps.")]
     [SerializeField] HapticPattern notYetHaptic = new HapticPattern(0.15f, 0.04f, 2, 0.07f);
 

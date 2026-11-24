@@ -343,7 +343,7 @@ public class ArtifactRoom : MonoBehaviour
         if (Time.time < enteredAt + introDelay)
             return; // a short quiet moment after arriving
         introPlayed = true;
-        narrator.PlaySequence(artifactIntroClip, narrator.RoomIntroClip);
+        narrator.PlaySequence(artifactIntroClip, narrator.TakeRoomIntro());
         SessionLogger.RoomEvent(this, "StoryStarted");
         IntroStarted?.Invoke();
         StartCoroutine(WaitForStoryToEnd());
@@ -781,7 +781,9 @@ public class ArtifactRoom : MonoBehaviour
             return;
         if (choosing || Time.time < nextChoiceTime)
         {
-            // The previous result / "Hov, det er vidst ikke helt rigtigt" is still playing.
+            // The previous result / "Hov, det er vidst ikke helt rigtigt" is still playing: "not yet" taps, so the
+            // press is never silent.
+            if (controls != null) controls.Haptic(hand, controls.NotYetHaptic);
             SessionLogger.Press(this, SessionLogger.PressKind.Choose, hand, Target(chosen), "BlockedWait");
             return;
         }
