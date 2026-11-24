@@ -265,3 +265,16 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   feedback by default (`revealAnswer` off). Unrecorded question = soft bell + `readAloudTime` 8 s for the facilitator to
   read it aloud. Logged: QuizPress / QuizAnswer rows, `<session>_quiz.csv`, "# quiz score" line in the summary.
   DesktopPlaytest shows the current question text.
+- 2026-11-24: Logging extended to the supervisor's log-data list (test plan PDF, section 5). PC logs:
+  `C:\Users\<user>\AppData\LocalLow\Gruppe 6\MED 5 Project\Logs`. New: `Haptic` row for every vibration pattern
+  (pattern name via `MuseumControls.PatternName`, Delivered/NotDelivered); side guide `GuideFelt`/`GuideLost` and
+  `Touch`/`TouchEnd` per hand (`SessionLogger.HandDistance`, called from `ArtifactRoom.UpdateSideGuide`); choose rows
+  carry time since guide felt / touch; `StorySound` (bearing from head) + `StorySoundResponse` (head turned toward /
+  away / none within `turnWindow` 2 s); `_motion.csv` at 10 Hz (head + hands in the museum path frame, yaw/pitch,
+  hand -> own-artifact distance, guide buzz strength, narration clip); facilitator keys F1-F8 = `Observation` rows
+  (help given, asked for help, hesitates, disoriented, frustrated, engaged, discomfort, other; keyboard only, so not on
+  standalone Quest); SessionStart logs test conditions (side guide settings, story-sound / ambience / beacon rooms,
+  vision profile, condition text). Summary gained first press after story, first listen side, attempts, haptic cues,
+  guide/touch times, guide/touch -> choice, head turn / look-aways, turned toward sounds, help counts; skips column
+  removed. `Group` enum got Blind / LowVision / SightedBlindfolded (appended). Narration skip is Editor-only now
+  (`MuseumNarrator.skipInBuilds` off): not a feature of the participant build.

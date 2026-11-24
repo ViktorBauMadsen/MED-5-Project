@@ -383,11 +383,27 @@ public class MuseumControls : MonoBehaviour
         Haptic(Hand.Right, pattern);
     }
 
+    // Name of a pattern for the session log ("Correct", "NotYet", ...), found by comparing with the configured ones.
+    public string PatternName(HapticPattern p)
+    {
+        if (p.Equals(listenHaptic)) return "Listen";
+        if (p.Equals(notYetHaptic)) return "NotYet";
+        if (p.Equals(pressHaptic)) return "Press";
+        if (p.Equals(correctHaptic)) return "Correct";
+        if (p.Equals(wrongHaptic)) return "Wrong";
+        if (p.Equals(teleportHaptic)) return "Teleport";
+        if (p.Equals(reachHaptic)) return "Reach";
+        if (p.Equals(pickUpHaptic)) return "PickUp";
+        return "Custom";
+    }
+
     IEnumerator PlayPattern(int hand, HapticPattern pattern)
     {
         for (int n = 0; n < Mathf.Max(1, pattern.pulses); n++)
         {
-            SendImpulse(hand, pattern.amplitude, pattern.duration);
+            bool delivered = SendImpulse(hand, pattern.amplitude, pattern.duration);
+            if (n == 0)
+                SessionLogger.Haptic((Hand)hand, PatternName(pattern), pattern.amplitude, delivered);
             yield return new WaitForSeconds(pattern.duration + pattern.gap);
         }
         hapticRoutines[hand] = null; // free for the proximity guide again
@@ -454,6 +470,23 @@ public class MuseumControls : MonoBehaviour
     // One continuous buzz whose STRENGTH follows the distance (weak far away, stronger closer, full when touching).
     // Short impulses are re-sent every `sideGuideRefresh` s, each lasting twice that, so they overlap without gaps.
     // Other haptic patterns (listen, correct, wrong, ...) win; the buzz resumes when they're done.
+    // The side guide's buzz strength (0..1) at this hand -> artifact distance; 0 = not felt / not sent.
+    public float SideGuideStrength(float distance)
+    {
+        if (!sideGuide || float.IsInfinity(distance) || distance >= sideGuideRange)
+            return 0f;
+        float closeness = Mathf.Pow(1f - distance / sideGuideRange, sideGuideRampCurve); // 0 = threshold, 1 = touching
+        float strength = Mathf.Lerp(sideGuideFarStrength, sideGuideNearStrength, closeness);
+        return strength < sideGuideMinFelt ? 0f : strength;
+    }
+
+    public bool SideGuideOn => sideGuide;
+
+    // Haptic settings for the session log's SessionStart row (test conditions).
+    public string ConditionSummary =>
+        $"sideGuide={sideGuide} (range {sideGuideRange:F2} m, curve {sideGuideRampCurve:F0}); proximityGuide={proximityGuide}; " +
+        $"muteXriHaptics={muteXriHaptics}";
+
     public void SideGuide(Hand hand, float distance)
     {
         int i = (int)hand;
@@ -464,13 +497,9 @@ public class MuseumControls : MonoBehaviour
         }
         if (Time.unscaledTime < nextGuidePulse[i] || hapticRoutines[i] != null)
             return;
-        if (distance >= sideGuideRange)
-            return; // beyond the threshold: completely still (the last impulse runs out within 0.1 s)
-
-        float closeness = Mathf.Pow(1f - distance / sideGuideRange, sideGuideRampCurve); // 0 = threshold, 1 = touching
-        float strength = Mathf.Lerp(sideGuideFarStrength, sideGuideNearStrength, closeness);
-        if (strength < sideGuideMinFelt)
-            return;
+        float strength = SideGuideStrength(distance);
+        if (strength <= 0f)
+            return; // beyond the threshold / too faint: completely still (the last impulse runs out within 0.1 s)
         SendImpulse(i, strength, sideGuideRefresh * 2f);
         nextGuidePulse[i] = Time.unscaledTime + sideGuideRefresh;
     }

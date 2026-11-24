@@ -338,6 +338,8 @@ public class RoomSoundscape : MonoBehaviour
         source.volume = p.baseVolume * (repeat ? duck : 1f);
         source.Play();
         playing.Add(p);
+        SessionLogger.StorySound(room, string.IsNullOrEmpty(cue.label) ? cue.clip.name : cue.label, from, to,
+                                 cue.atmosphere, repeat);
 
         float travel = cue.moveTime > 0f ? cue.moveTime : cue.clip.length;
         float t = 0f;

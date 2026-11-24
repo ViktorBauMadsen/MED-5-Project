@@ -359,6 +359,10 @@ public class ArtifactRoom : MonoBehaviour
         SessionLogger.RoomEvent(this, "StoryFinished", "choosing possible");
     }
 
+    // For the session log's test conditions.
+    public bool SoundBeacons => soundBeacons;
+    public bool HasAmbience => ambienceClip != null;
+
     // For the session log: "Real" / "Fake".
     string Target(XRBaseInteractable artifact) => artifact == null ? "" : artifact == correct ? "Real" : "Fake";
 
@@ -403,8 +407,10 @@ public class ArtifactRoom : MonoBehaviour
         for (int h = 0; h < 2; h++)
         {
             var artifact = SideArtifact((Hand)h);
-            if (artifact != null)
-                controls.SideGuide((Hand)h, controls.DistanceTo((Hand)h, artifact.colliders));
+            if (artifact == null) continue;
+            float distance = controls.DistanceTo((Hand)h, artifact.colliders);
+            controls.SideGuide((Hand)h, distance);
+            SessionLogger.HandDistance(this, (Hand)h, Target(artifact), distance, controls.SideGuideStrength(distance));
         }
     }
 
