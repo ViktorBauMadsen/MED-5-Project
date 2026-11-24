@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -22,10 +23,60 @@ public class MuseumNarrator : MonoBehaviour
     [Header("Playtesting")]
     [Tooltip("Skip button (right controller A / keyboard Space) stops the current clip; the next one in the sequence plays.")]
     [SerializeField] bool allowSkip = true;
+    [Tooltip("Skipping is a developer tool: off = it only works in the Unity Editor, not in a build given to participants.")]
+    [SerializeField] bool skipInBuilds = false;
+
+    public bool SkipEnabled => allowSkip && (Application.isEditor || skipInBuilds);
     [SerializeField] InputAction skipAction = new InputAction("Skip", InputActionType.Button);
 
     public AudioClip RoomIntroClip => roomIntroClip;
+
+    [Tooltip("Played after the artifact intro in every room EXCEPT the first (\"Vælg imellem de to genstande\"); the " +
+             "first room gets the full Room Intro that explains the controls. Empty = the full one every time.")]
+    [SerializeField] AudioClip shortRoomIntroClip;
+    bool fullRoomIntroGiven;
+
+    // The full room intro the first time, the short reminder after that.
+    public AudioClip TakeRoomIntro()
+    {
+        if (!fullRoomIntroGiven || shortRoomIntroClip == null)
+        {
+            fullRoomIntroGiven = true;
+            return roomIntroClip;
+        }
+        return shortRoomIntroClip;
+    }
     public bool IsGameIntroPlaying { get; private set; }
+    // True while any narration is playing (or a sequence is between clips).
+    public bool IsSpeaking => sequence != null || (source != null && source.isPlaying);
+    // Fired when the narrator starts talking, so artifact voices can stop (no two voices at once).
+    public event Action SpeechStarted;
+    // Fired when the player skips a narration clip (story sound effects stop with it).
+    public event Action Skipped;
+    // Set while something (e.g. the controller tutorial) must finish before room intros may start.
+    public bool HoldRoomIntros { get; set; }
+    // The clip being spoken right now (the original asset, not the leveled copy), or null.
+    public AudioClip CurrentClip { get; private set; }
+    public float PlaybackTime => source != null ? source.time : 0f;
+
+    object pauseOwner;
+
+    // A story sound owns the pause, so an interrupted story cannot resume a different voice.
+    public bool PauseForStorySound(object owner, AudioClip expectedClip)
+    {
+        if (owner == null || pauseOwner != null || CurrentClip != expectedClip || !source.isPlaying)
+            return false;
+        pauseOwner = owner;
+        source.Pause();
+        return true;
+    }
+
+    public void ResumeAfterStorySound(object owner)
+    {
+        if (!ReferenceEquals(pauseOwner, owner)) return;
+        pauseOwner = null;
+        if (CurrentClip != null) source.UnPause();
+    }
 
     AudioSource source;
     Coroutine sequence;
@@ -39,6 +90,7 @@ public class MuseumNarrator : MonoBehaviour
         AudioLevel.TargetRms = targetLoudness;
         AudioLevel.Leveled(gameIntroClip);
         AudioLevel.Leveled(roomIntroClip);
+        AudioLevel.Leveled(shortRoomIntroClip);
     }
 
     void OnEnable()
@@ -60,7 +112,7 @@ public class MuseumNarrator : MonoBehaviour
 
     void OnSkip(InputAction.CallbackContext _)
     {
-        if (allowSkip) SkipCurrentClip();
+        if (SkipEnabled) SkipCurrentClip();
     }
 
     // Ends the clip that is playing now. The sequence continues with its next clip; skipping the
@@ -68,8 +120,12 @@ public class MuseumNarrator : MonoBehaviour
     [ContextMenu("Skip Current Clip")]
     public void SkipCurrentClip()
     {
-        if (source != null && source.isPlaying)
+        if (source != null && (source.isPlaying || pauseOwner != null))
+        {
+            pauseOwner = null;
             source.Stop();
+            Skipped?.Invoke();
+        }
     }
 
     void Start()
@@ -98,7 +154,7 @@ public class MuseumNarrator : MonoBehaviour
     static List<Behaviour> LockMovement()
     {
         var locked = new List<Behaviour>();
-        foreach (var provider in FindObjectsByType<LocomotionProvider>(FindObjectsSortMode.None))
+        foreach (var provider in FindObjectsByType<LocomotionProvider>())
         {
             if (!provider.enabled) continue;
             provider.enabled = false;
@@ -112,20 +168,39 @@ public class MuseumNarrator : MonoBehaviour
     {
         Stop();
         sequence = StartCoroutine(Sequence(clips));
+        SpeechStarted?.Invoke();
         return sequence;
     }
 
     IEnumerator Sequence(AudioClip[] clips)
     {
+        // Always yield once first: if every clip is null the coroutine would otherwise finish before
+        // PlaySequence stores it, leaving `sequence` set forever (IsSpeaking stuck at true).
+        yield return null;
         foreach (var clip in clips)
         {
             if (clip == null) continue;
             source.clip = AudioLevel.Leveled(clip);
             source.Play();
-            while (source.isPlaying)
+            CurrentClip = clip;
+            while (source.isPlaying || pauseOwner != null)
                 yield return null;
+            CurrentClip = null;
         }
         sequence = null;
+    }
+
+    // Plays the clips after whatever the narrator is saying now (instead of interrupting it).
+    public void PlayAfterCurrent(params AudioClip[] clips)
+    {
+        StartCoroutine(AfterCurrent(clips));
+    }
+
+    IEnumerator AfterCurrent(AudioClip[] clips)
+    {
+        while (IsSpeaking)
+            yield return null;
+        PlaySequence(clips);
     }
 
     // Stops the room / artifact intros (the game intro can't be skipped this way).
@@ -136,6 +211,8 @@ public class MuseumNarrator : MonoBehaviour
         if (sequence != null)
             StopCoroutine(sequence);
         sequence = null;
+        CurrentClip = null;
+        pauseOwner = null;
         source.Stop();
     }
 }

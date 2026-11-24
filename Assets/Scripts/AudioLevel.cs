@@ -12,10 +12,15 @@ public static class AudioLevel
     const float MaxGain = 8f;
 
     static readonly Dictionary<AudioClip, AudioClip> cache = new Dictionary<AudioClip, AudioClip>();
+    static readonly Dictionary<(AudioClip, float), AudioClip> targetCache = new Dictionary<(AudioClip, float), AudioClip>();
 
     // Domain reload is off: clear cached clips from the previous Play session.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetCache() => cache.Clear();
+    static void ResetCache()
+    {
+        cache.Clear();
+        targetCache.Clear();
+    }
 
     public static AudioClip Leveled(AudioClip clip)
     {
@@ -24,12 +29,25 @@ public static class AudioLevel
         if (cache.TryGetValue(clip, out var leveled) && leveled != null)
             return leveled;
 
-        leveled = CreateLeveled(clip) ?? clip;
+        leveled = CreateLeveled(clip, TargetRms) ?? clip;
         cache[clip] = leveled;
         return leveled;
     }
 
-    static AudioClip CreateLeveled(AudioClip clip)
+    // Same, but to a loudness of its own (used by RoomSoundscape for the story sound effects).
+    public static AudioClip Leveled(AudioClip clip, float targetRms)
+    {
+        if (clip == null)
+            return null;
+        if (targetCache.TryGetValue((clip, targetRms), out var leveled) && leveled != null)
+            return leveled;
+
+        leveled = CreateLeveled(clip, targetRms) ?? clip;
+        targetCache[(clip, targetRms)] = leveled;
+        return leveled;
+    }
+
+    static AudioClip CreateLeveled(AudioClip clip, float targetRms)
     {
         if (clip.loadType != AudioClipLoadType.DecompressOnLoad)
         {
@@ -50,7 +68,7 @@ public static class AudioLevel
         if (rms < 1e-5f)
             return null; // silent clip
 
-        float gain = Mathf.Min(TargetRms / rms, MaxGain);
+        float gain = Mathf.Min(targetRms / rms, MaxGain);
         for (int i = 0; i < data.Length; i++)
             data[i] = SoftLimit(data[i] * gain);
 

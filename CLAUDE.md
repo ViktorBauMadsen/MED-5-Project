@@ -14,10 +14,13 @@ Designed first and foremost for **blind / visually impaired players**, but also 
 
 ## Design principles
 - Never rely on visuals alone: every interaction/state change needs an audio and/or haptic equivalent.
-- Locomotion must be usable without seeing a target (so continuous move + snap turn is the primary scheme;
-  teleport is optional / sighted-only).
+- Locomotion must be usable without seeing a target. Since the 2026-11-09 supervisor feedback the primary scheme is
+  teleporting between FIXED stops (stick forward/back), not free (aimed) teleport; continuous walking is the fallback.
+- Controls must stay minimal. Since 2026-11-11 (team decision after the supervisor's "as few buttons as possible"):
+  per controller, side button (grip) = hear that side's artifact, top-back button (trigger) = choose it. No reaching,
+  no stick (the game teleports the player). A = skip narration (playtest only).
 - Navigation design ("guided mode", for blind players): one straight path (Museum root's local Z, x = 0) runs through
-  every doorway; stick-forward always = path-forward, no strafe/turn/teleport, head clamped to a lane around the path,
+  every doorway; stick-forward always = path-forward, no strafe/turn/free teleport, head clamped to a lane around the path,
   thud + haptic on bumps. The two artifacts stand side by side ACROSS the path (A left, B right) and block it, so the
   player always ends up right in front of them; they emit spatial hum pulses while their room is active. Selection is
   touch-only (far ray off). Correct choice hides the display + opens the door. A voice narrator is planned on top.
@@ -101,3 +104,200 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   clips; rooms pre-level their clips in Activate(). Clips must stay Load Type = Decompress On Load.
 - 2026-11-05: Guided mode enlarges each hand's near grab sphere (`GuidedNavigation.grabRadius`, 0.3 m; XRI default 0.1)
   so artifacts can be picked up without leaning far; restored in free mode.
+- 2026-11-05: Grab radius raised to 0.5 m. `ArtifactRoom.hidePedestals` (default on) disables the Pedestal_* / Divider
+  renderers in Play mode; colliders stay so bumps still work.
+- 2026-11-09: Supervisor feedback implemented (scripts only; run **MED5 > Set Up Controls + Tutorial** and save the scene):
+  - `MuseumControls` (Museum root; auto-added at runtime if missing): main button = trigger OR grip per hand (+ Q/E/Enter
+    on keyboard), stick actions (+ W/S, arrows), reach detection (hand's XRI near-caster sphere = `grabRadius`, distance to
+    artifact colliders, hysteresis), and ALL haptic patterns (reach, pick up, press, correct = 3 pulses, wrong = 1 soft,
+    teleport). `artifactControls`: **OneButton** (default: reach = click + buzz + that artifact's description, which waits
+    for the narrator; main button = choose; XRI grabbing blocked by a select filter) or **GripToHoldTriggerToChoose** (old).
+  - `GuidedNavigation.locomotion`: **TeleportStops** (default) or WalkAlongPath. Stops = start, one per room
+    (`standDistance` 0.3 m in front of the pedestals, or `ArtifactRoom.teleportStop`), final room (`finalStop`, else one
+    room-spacing after Room_5). Forward only once the current room is solved (else thud). Whoosh + haptic, faces forward,
+    floor raycast. Console warns if an artifact is out of reach from its stop. `Teleported` event, `TeleportBlocked` flag.
+  - Choosing: tick + buzz ("registered"), `resultDelay` 0.2 s, then correct (chime from door, 3 pulses, optional
+    `encouragementClip`) or wrong (gentle tone, soft pulse, optional `tryAgainClip`, `wrongChoiceCooldown`).
+  - Audio: narrator `IsSpeaking`/`SpeechStarted`; artifact voices stop when the narrator starts; beacons + optional room
+    `ambienceClip` fade in/out and duck to `duckWhileTalking` while anyone talks. Voices are 3D with log rolloff.
+  - Optional info: `ArtifactRoom.extendedInfoClip` (+ `extendedInfoOfferClip`): offered after solving; main button = play,
+    teleport / walking on = skip. Empty until recorded.
+  - `ControllerTutorial` (Museum root): after the game intro, a humming practice orb in front of the player: reach it,
+    press, then (TeleportStops) stick forward. Room intros wait (`MuseumNarrator.HoldRoomIntros`). Prompt clips are empty
+    until recorded. NOTE: "Introduktion til spil" / "Room intro" may still describe the old grip/trigger/walk controls.
+- 2026-11-09: Team decision: artifacts are found by HAPTICS instead of sound. `MuseumControls.Guide()` = proximity
+  "Geiger counter": within `guideRange` (0.5 m) outside a hand's reach sphere the controller ticks, slow + soft far away,
+  fast + strong close by (`guideSlow/FastInterval`, `guideMin/MaxAmplitude`); silent once in reach (reach buzz takes
+  over), while other haptic patterns play, and while the narrator talks (`pauseGuideWhileNarrating`). Used by
+  ArtifactRoom (nearest artifact) and the tutorial practice orb. Hum beacons now off by default
+  (`ArtifactRoom.soundBeacons`, `ControllerTutorial.humSound`).
+- 2026-11-11: Shorter narration recordings copied over the old files (old names + .meta/GUIDs kept, so scene references
+  still work). Old long versions backed up in `Assets/Audio/Narration/Old long audios~` (Unity ignores `~` folders).
+- 2026-11-11: Story sound effects ("lydrum"), `Assets/Audio/Sound effects/<room>`. `RoomSoundscape` (next to each
+  ArtifactRoom) plays timed 3D cues when the artifact intro starts (`ArtifactRoom.IntroStarted`): position relative to the
+  player's head turned with the room (x right, y up, z forward), optional From -> To movement (e.g. the Uroksen arrow flies
+  left ear -> aurochs on the right), stops on narrator skip (`MuseumNarrator.Skipped`) or when solved. Gizmos show the cues.
+  Defaults via **MED5 > Set Up Story Sounds** (also sets each room's `ambienceClip` loop; replaces cues, asks first).
+  Cue times were taken from the "... opdateret" files = sound designer's premix of ambience + effects (no speech), found by
+  cross-correlation; cues marked "(ikke i mixet)" weren't in the premix and were placed by guess. No HRTF spatializer is
+  installed: built-in 3D audio only pans left/right + distance, so effects are built mostly on left/right.
+- 2026-11-11: Teleport whoosh removed (too loud, unnecessary): `GuidedNavigation.teleportSound` toggle, off by default;
+  teleport haptic stays.
+- 2026-11-11: `DesktopPlaytest` (auto-added to the narrator's object at Play when no headset is active; `mode` Auto/On/Off):
+  left / right click = choose left (A) / right (B) artifact of the active room (or press the tutorial orb), 1 / 2 = hear
+  left / right description, W/S teleport, Space skip, hold middle mouse = look. Mimics headset floor tracking: Camera Offset
+  y = 0, camera local y = `eyeHeight` 1.6 m (without a headset XR Origin keeps its 1.36 m offset; stacking both put the head
+  ~3 m up and the body capsule got pushed onto the geometry).
+  Hooks: `ArtifactRoom.ChooseFromDesktop/DescribeFromDesktop`, `ControllerTutorial.PressPracticeFromDesktop`.
+- 2026-11-11: Bug fix: "Can not play a disabled audio source" every frame after solving a room. The ambience AudioSource
+  lived on `display`, which is hidden on solve. It now lives on its own "Ambience" child of the room (at the display's position).
+- 2026-11-11: The game teleports the player (team decision): `GuidedNavigation.autoTeleport` (default on) moves to the first
+  room after the game intro/tutorial (tutorial's stick step is skipped) and to the next stop `autoTeleportDelay` 1.5 s after
+  a correct choice (+ waits for the narrator). `manualTeleport` (default OFF) re-enables stick / W-S teleporting.
+- 2026-11-11: Story sound timing: the premixes (20-28 s) are longer than the new intros (13-17 s), so cues played after the
+  narration. `RoomSoundscape.fitToIntro` squeezes cue times so the last sound ends `endMargin` before the intro ends;
+  `fadeOutWhenIntroEnds` fades remaining sounds when the intro clip stops (`MuseumNarrator.CurrentClip`). `logCues` writes
+  "[Story] Room_N t s: label" to the Console for tuning. Exact sync to the spoken words still needs a human listen.
+- 2026-11-11: Atmosphere vs story beats (user: keep the "being there" sounds, but footsteps after the story are confusing
+  for blind players, who might think they're moving). `RoomSoundscape.Cue.atmosphere`: atmosphere cues (aurochs, arrow,
+  whale, water splash, creaking trees, crowds) play to their end after the intro and then come back at random
+  (`atmosphereGap` 6-14 s, `atmosphereVolume` 0.6, random left/right mirror) only while nobody talks
+  (`ArtifactRoom.IsTalking`), ducked if talking starts, until the room is solved (then fade). Story beats (footsteps,
+  voices, suit, coffin, beheading...) only play during the intro and fade when it ends / is skipped.
+  Re-run **MED5 > Set Up Story Sounds** to get the marks (Guldhornene has none: its wind ambience covers it).
+- 2026-11-11: DesktopPlaytest shows the last action in its help box + Console (e.g. why a description didn't play).
+- 2026-11-11: No choosing during the story: `ArtifactRoom.StoryFinished` becomes true once the narrator has finished (or
+  skipped) the room's artifact intro + Room intro; `Choose()` and the desktop describe/choose ignore input until then.
+  In VR, reaching during the story still queues the description (it plays after the story).
+- 2026-11-11: New default control scheme `MuseumControls.ArtifactControlScheme.SideListenTopChoose` (enum value 0; the scene
+  had no saved value). Left controller = left artifact, right = right (`ArtifactRoom.SideArtifact(hand)`, by position, not
+  A/B name). Grip = play that artifact's description from the start (other voice stops, light buzz in that hand); trigger =
+  choose it. Before the story is finished both give `notYetHaptic` (two soft taps). No reaching / proximity guide / grabbing
+  in this scheme. Events `ListenPressed` / `ChoosePressed` (+ `SimulateListen/Choose` for desktop). `ControllerTutorial`
+  in this scheme: press both side buttons (practice hum from that side), then a top button (chime); prompts
+  `listenPrompt` / `choosePrompt` not recorded yet. DesktopPlaytest: 1 / 2 = side buttons, left / right click = top buttons.
+- RULE (user): an artifact's description (real/fake story) may only start after the room's introduction is finished
+  (`StoryFinished`: artifact intro + Room intro done or skipped; room intros themselves wait for the game intro + tutorial).
+  Enforced in every scheme: side buttons, OneButton's queued reach description, desktop keys.
+- 2026-11-11: Breathing room (user: game intro ran straight into the first artifact intro). `GuidedNavigation
+  .pauseBeforeFirstTeleport` 2 s of quiet after the game intro/tutorial before the auto teleport; `ArtifactRoom.introDelay`
+  1.5 s after arriving before the artifact intro (ambience fades in meanwhile). Room intros also wait while
+  `WaitingForFirstTeleport` (so the first story can't start at the start stop and get cut by the teleport).
+- 2026-11-11: Bug fix: Uroksen drowning splash inaudible. (1) fitToIntro scaled start times only, so long late clips ran
+  past the intro and got faded; now scale = min over cues of (available - clip length) / time, so each whole clip ends
+  before the intro does. (2) It was ~16 m away (log rolloff -> ~10 % volume): moved to (5, -1, 7), blend 0.7, and
+  `RoomSoundscape.minDistance` default 1.5 -> 3 m (set by the setup menu). Re-run **MED5 > Set Up Story Sounds**.
+- 2026-11-12: Bug fix: no proximity haptics in the SideListenTopChoose scheme (ArtifactRoom only called `Guide()` in the
+  reach schemes; the buzz the user felt "near the head" was XRI's own SimpleHapticFeedback hover haptic on the big 0.5 m
+  grab sphere). New `MuseumControls.SideGuide()`: while a room waits for a choice, the LEFT controller pulses toward the
+  left artifact and the RIGHT toward the right one (distance hand -> that artifact's colliders): faint + slow at/after
+  `sideGuideRange` 1.2 m, faster + stronger closer in (`sideGuideCurve`), near-continuous buzz when touching. Runs during
+  narration too (`pauseSideGuideWhileNarrating` off). `muteXriHaptics` (default on) disables the rig's SimpleHapticFeedback.
+  User: vibration must be VERY obvious. Defaults raised: far = amplitude 0.55, 0.15 s pulses every 0.5 s; close = 1.0,
+  0.08 s pulses every 0.06 s (steady buzz when touching); linear curve. Not yet saved in the scene, so code defaults apply.
+- 2026-11-12: ROOT CAUSE of "no vibration at all" (also the old correct/wrong pulses): the Starter Assets controllers start
+  INACTIVE (XRInputModalityManager enables them once tracked) and `GetComponentInParent<HapticImpulsePlayer>()` skips
+  inactive objects, so `MuseumControls.haptics[]` stayed null for the whole session. Now `GetComponentInParent(true)`.
+  All haptics go through `MuseumControls.SendImpulse()`, which sends via the HapticImpulsePlayer AND directly to the
+  `UnityEngine.XR.InputDevices` device of that hand (`XRNode.LeftHand/RightHand`). `logHaptics` writes the path used
+  ("[MuseumControls] Left controller vibration: ...") when it changes. Context menu **Test Vibration (both controllers)**
+  on the MuseumControls component (Play mode) = 0.5 s full buzz.
+- 2026-11-12: Side guide changed after playtest (user: wants the vibration STRENGTH to follow distance, continuous, not
+  pulses/waves): one steady buzz, re-sent every `sideGuideRefresh` 0.05 s with 0.1 s impulses (overlap = no gaps),
+  amplitude `sideGuideFarStrength` 0.15 (at/after `sideGuideRange` 1.2 m) -> `sideGuideNearStrength` 1.0 when touching.
+  Pulse interval/duration fields removed.
+- 2026-11-12: Side guide too strong (user felt it already at the game intro, before the first teleport): it now only runs
+  once the room's intro has started (`ArtifactRoom.introPlayed`, i.e. the player has arrived). Ramp: `sideGuideFarStrength`
+  0.03 beyond `sideGuideRange` 0.7 m, `sideGuideRampCurve` 3 (stays weak most of the way, shoots up close to the artifact).
+  User: drop-off 4x stronger -> `sideGuideRampCurve` 3 -> 12 (range 0.7 m kept): ~0.08 at 15 cm, ~0.18 at 10 cm,
+  ~0.43 at 5 cm, 1.0 touching.
+- 2026-11-12: Side guide threshold (user still felt a faint buzz far away): `sideGuideRange` 0.7 m is now a hard cutoff,
+  no vibration at all beyond it; `sideGuideFarStrength` default 0 (fades in from nothing); buzzes below
+  `sideGuideMinFelt` 0.02 aren't sent (with curve 12 the buzz is effectively felt from ~20 cm).
+- 2026-11-17: Struensee øksen story sounds finished in the friend's "pause the narrator" style (`RoomSoundscape
+  .pauseNarrationForCues`: voice pauses at a sentence break, the cue group plays in order, voice resumes). Pauses measured
+  in "Struense audio intro": 3.12-3.68 s and 8.94-9.52 s (cues at 3.39 / 9.30 s). The new single crowd recording
+  `Struensee/Folkemængde.mp3` (23.6 s, replaces Folkemænge 1 / Folkemængde 2) is the room's ambience loop, like the other
+  rooms' background sounds. Footsteps use `fodtrin lyd struense kort.wav` (first 4 s of the 10.7 s clip, faded) so the
+  voice isn't paused too long. `StorySoundsSetup.Load` accepts an explicit extension (".wav").
+- 2026-11-17: Quest 2 ran at ~10 fps: the scene had ~16.5 M triangles (Quest 2 budget ~1 M). Nine models were 0.7-1.9 M
+  each (Meshy FBX artifacts: Guldhornene, Urokse skeleton, Egtved hearth, Hvalfanger suit; Ice glbs: umiak, drying rack,
+  ice display, avataq; heidenreich smelting); the "_remesh" glbs are ~30k and fine. **MED5 > Optimize Heavy Models (Quest)**
+  (`QuestModelOptimizer.cs`) reduces every model file used in the scene above 150k tris to ~40k: raw mesh data (Unity
+  local space, no FBX/glTF re-export, so size/orientation can't change) -> Blender 5.1 headless `Tools/decimate_meshes.py`
+  (weld seams, Collapse decimate, original normals transferred back) -> new mesh assets in
+  `Assets/3D Models/Optimized (Quest)` swapped onto MeshFilter / SkinnedMeshRenderer / MeshCollider. Originals untouched;
+  **MED5 > Restore Original Models** swaps them back. Quest render settings (Mobile_RPAsset + "Mobile" quality level, only
+  used by Android): HDR off, shadows off (distance 10 m if re-enabled), LOD cross-fade off, light cookies off.
+- 2026-11-17: Story sounds too quiet next to the narrator on Quest (full volume). Measured (after Unity's peak
+  normalize): narrator is leveled to RMS 0.1 and 2D, but effects ranged RMS 0.024-0.32 as recorded (belt plate, footsteps,
+  axe sharpening, suit, bow ~0.03-0.05) and are 3D (panning/distance lower them more). `RoomSoundscape.levelLoudness`
+  (default on) + `soundLoudness` (default 0.15) level every cue with `AudioLevel.Leveled(clip, targetRms)` (new overload,
+  own cache), pre-leveled in Start. Loud clips (aurochs roar, whale, head landing) come DOWN to the same level. Room
+  ambience loops are not affected. Raise/lower `soundLoudness` per room in the inspector to taste.
+- 2026-11-17: Pilot test 1 fixes (user keeps haptics as strong as they are). Teleport sound back on, but gentle:
+  `PlaceholderAudio.Arrive` (two soft low bell notes G4 -> C5, slow attack, no noise) at `teleportVolume` 0.25, instead
+  of the loud whoosh. Wrong choice: soft tone + haptic, then the narrator says `Narration/Incorrect.mp3` ("Hov, det er
+  vidst ikke helt rigtigt", 2.6 s) via `ArtifactRoom.tryAgainClip`; no new choice is accepted until it has finished.
+  **MED5 > Set Up Feedback Sounds** assigns both in the scene (save afterwards). Still open from the pilot: controls
+  forgotten (tape on buttons / reminder), "choose" instructions repeated every room, no "your turn" signal after the story.
+- 2026-11-23: Supervisor meeting 18 Nov: test seated, log presses + time per room/total, game is for sighted AND blind.
+  `SessionLogger` (Museum root; auto-added at Play if missing, **MED5 > Add Session Logger** to set participant ID /
+  group / note in the inspector). Two CSVs per session in `Application.persistentDataPath/Logs` (Quest:
+  `/sdcard/Android/data/com.UnityTechnologies.com.unity.template.urpblank/files/Logs`, PC: **MED5 > Open Log Folder**):
+  `<date_time>_S<nnn>-<device>_events.csv` (timeline, flushed every row) and `_summary.csv` (per room + TOTAL, rewritten
+  after each solved room / pause / quit). Session number auto-increments per device (PlayerPrefs). Rooms report via
+  `SessionLogger.Press(room, kind, hand, Real/Fake, outcome)` / `RoomEvent(room, Arrived|StoryStarted|StoryFinished|Solved)`;
+  outcomes Played / Correct / Wrong / BlockedStory / BlockedNotArrived / BlockedWait. Presses no room handled are logged
+  with context (GameIntro / Tutorial / BetweenRooms / GameFinished). Also narration start/end/skip, teleports, height
+  calibration, app pause. Summary times: room_total (arrival -> solved), story_s, choice_time_s (= active time, story
+  finished -> solved). Time = real time since session start.
+- 2026-11-23: Seated play: `GuidedNavigation.calibrateEyeHeight` (default on, headset only): after recenter (start + every
+  headset recenter) the Camera Offset is moved so the eyes are at `targetEyeHeight` 1.6 m; re-applied if XR Origin resets
+  the offset; keyboard H recalibrates. Seat the player BEFORE starting (or recenter the headset after they sit).
+- 2026-11-23: End quiz (`EndQuiz`, Museum root; auto-added at Play if missing; **MED5 > Set Up End Quiz** adds it +
+  assigns clips from `Assets/Audio/Narration/Quiz` by name "Quiz intro/outro", "Quiz N spørgsmål/venstre/højre").
+  Purpose: did players learn about the artifacts. Starts after every room is solved + the auto teleport to the final stop
+  (`GuidedNavigation.StopCount`) + `startDelay`. 5 easy two-choice questions (one per artifact, correct side alternates
+  L,R,R,L,R), written from general facts, NOT checked against the recorded narration (no transcripts exist; no Danish TTS
+  voice / Whisper on this PC). Text + script: `Docs/Quiz manuskript.md`. Question -> left answer (3D, from the left)
+  -> right answer; then side button = replay that answer, top button = choose (before that: notYet taps). No right/wrong
+  feedback by default (`revealAnswer` off). Unrecorded question = soft bell + `readAloudTime` 8 s for the facilitator to
+  read it aloud. Logged: QuizPress / QuizAnswer rows, `<session>_quiz.csv`, "# quiz score" line in the summary.
+  DesktopPlaytest shows the current question text.
+- 2026-11-24: Logging extended to the supervisor's log-data list (test plan PDF, section 5). PC logs:
+  `C:\Users\<user>\AppData\LocalLow\Gruppe 6\MED 5 Project\Logs`. New: `Haptic` row for every vibration pattern
+  (pattern name via `MuseumControls.PatternName`, Delivered/NotDelivered); side guide `GuideFelt`/`GuideLost` and
+  `Touch`/`TouchEnd` per hand (`SessionLogger.HandDistance`, called from `ArtifactRoom.UpdateSideGuide`); choose rows
+  carry time since guide felt / touch; `StorySound` (bearing from head) + `StorySoundResponse` (head turned toward /
+  away / none within `turnWindow` 2 s); `_motion.csv` at 10 Hz (head + hands in the museum path frame, yaw/pitch,
+  hand -> own-artifact distance, guide buzz strength, narration clip); facilitator keys F1-F8 = `Observation` rows
+  (help given, asked for help, hesitates, disoriented, frustrated, engaged, discomfort, other; keyboard only, so not on
+  standalone Quest); SessionStart logs test conditions (side guide settings, story-sound / ambience / beacon rooms,
+  vision profile, condition text). Summary gained first press after story, first listen side, attempts, haptic cues,
+  guide/touch times, guide/touch -> choice, head turn / look-aways, turned toward sounds, help counts; skips column
+  removed. `Group` enum got Blind / LowVision / SightedBlindfolded (appended). Narration skip is Editor-only now
+  (`MuseumNarrator.skipInBuilds` off): not a feature of the participant build.
+- 2026-11-24: End quiz changed to TRUE / FALSE (team decision): per question the narrator reads the question + ONE
+  answer (`EndQuiz.statements`: question, answer, isTrue; clips "Quiz N spørgsmål" + "Quiz N svar"); top button of
+  `trueHand` (Right) = Sandt, other hand = Falsk; side button (either) = hear question + answer again. Order S,F,S,F,S;
+  false answers from the team's script (regnfrakke, solgt på DBA). Field renamed `questions` -> `statements`, so the
+  scene's old saved questions are ignored (re-run **MED5 > Set Up End Quiz** after recording). Quiz intro now ends the
+  story ("én sidste prøve" before the artifacts go back into the exhibition) and explains right = true, left = false.
+  `_quiz.csv` columns: question, answer_text, answer_is_true, answered_true, hand, correct, answer_time_s, replays.
+- 2026-11-24: Quiz recordings in `Assets/Audio/Narration/Final Quiz` ("Intro til sidste spørgerunde", "Outro", and per
+  artifact folder Uroksen / Hvalfanger / Egtvedpigen / Guldhornene / Struensee: "Sidste spørgsmål rigtig / forkert /
+  slutning"). EndQuiz field now `artifactQuestions` (artifact folder, question, trueText, falseText, isTrue, trueClip,
+  falseClip, endingClip): plays the true OR false version, then the ending; `randomizeVersions` (off) picks per session.
+  **MED5 > Set Up End Quiz** assigns by folder + "rigtig/forkert/slutning" (run + saved; EndQuiz is now in the scene).
+  `GuidedNavigation.nextRoomClip` = "Voiceover der fører dig til nyt rum", said before EVERY automatic teleport (first
+  room, after each solve, and to the final quiz room); the teleport waits for it. Assigned by **MED5 > Set Up Feedback
+  Sounds** (run + saved).
+- 2026-11-24: Quiz order fixed: "slutning" is the QUESTION and plays first, then the true/false statement (rigtig /
+  forkert); replay = same order. Room intros: `MuseumNarrator.TakeRoomIntro()` gives the full "Room intro" (explains the
+  controls) only in the first room; rooms 2-5 get `shortRoomIntroClip` = "Vælg imellem de to genstande" (2.4 s; user:
+  the full one was too long + repetitive). Assigned by **MED5 > Set Up Feedback Sounds** (run + saved).
+- 2026-11-24: Clearer "it worked" buzzes (classmate feedback: a press should be felt, not just made). `listenHaptic`
+  0.2/0.05 s -> 0.5/0.1 s (felt on top of the side guide), `pressHaptic` 0.4/0.05 s -> 0.5/0.08 s. Choose presses while
+  the result / "Hov, det er vidst..." still plays (BlockedWait) now give the `notYetHaptic` taps instead of nothing, so
+  no press is ever silent. Scene doesn't save these fields, so the code defaults apply.
