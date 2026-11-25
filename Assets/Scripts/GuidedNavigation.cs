@@ -59,6 +59,12 @@ public class GuidedNavigation : MonoBehaviour
     [Tooltip("Said by the narrator right before every automatic teleport (\"Voiceover der fører dig til nyt rum\"), " +
              "so the player knows they are being moved. Empty = no voice.")]
     [SerializeField] AudioClip nextRoomClip;
+    [Tooltip("Said instead of Next Room Clip before the teleport to the FIRST artifact (\"... den første historie\"). " +
+             "Empty = Next Room Clip.")]
+    [SerializeField] AudioClip firstRoomClip;
+    [Tooltip("After the last artifact room, move the player on to the final (empty) room. Off (default): the game ends " +
+             "in the last artifact room, where EndQuiz says the outro + score after the last question.")]
+    [SerializeField] bool teleportToFinalRoom = false;
     [Tooltip("Let the player teleport with the stick (W / S on the keyboard) too. Off = only the game moves the player.")]
     [SerializeField] bool manualTeleport = false;
     [Tooltip("How far (0..1) the stick must be pushed to teleport. It must return near the center before the next teleport.")]
@@ -469,6 +475,7 @@ public class GuidedNavigation : MonoBehaviour
         stops.Add((transform.TransformPoint(new Vector3(0f, start.y, start.z)), null));
 
         var rooms = FindObjectsByType<ArtifactRoom>()
+            .Select(r => { r.ApplyModelDistance(standDistance); return r; })   // hitboxes toward the player (once)
             .Select(r => (room: r, pos: r.GetTeleportStop(standDistance)))
             .OrderBy(r => transform.InverseTransformPoint(r.pos).z)
             .ToList();
@@ -495,6 +502,21 @@ public class GuidedNavigation : MonoBehaviour
         {
             r.room.onSolved.RemoveListener(OnRoomSolved);
             r.room.onSolved.AddListener(OnRoomSolved);
+            r.room.StopMoved -= OnRoomStopMoved;
+            r.room.StopMoved += OnRoomStopMoved;
+        }
+    }
+
+    // ArtifactRoom.modelDistance changed in Play mode: recompute that room's stop; move the player along if they stand there.
+    void OnRoomStopMoved(ArtifactRoom room)
+    {
+        for (int i = 0; i < stops.Count; i++)
+        {
+            if (stops[i].room != room) continue;
+            var local = transform.InverseTransformPoint(room.GetTeleportStop(standDistance));
+            stops[i] = (transform.TransformPoint(new Vector3(0f, local.y, local.z)), room);
+            if (CurrentStop == i)
+                PlaceHeadAt(stops[i].position);
         }
     }
 
@@ -509,6 +531,9 @@ public class GuidedNavigation : MonoBehaviour
             var room = stops[i].room;
             if (room != null && room.IsSolved && i >= CurrentStop)
             {
+                bool nextIsFinalRoom = i + 1 >= stops.Count || stops[i + 1].room == null;
+                if (nextIsFinalRoom && !teleportToFinalRoom)
+                    return; // the game ends here (outro + score from EndQuiz)
                 StartCoroutine(AutoTeleportAfterSolve(i + 1));
                 return;
             }
@@ -518,21 +543,24 @@ public class GuidedNavigation : MonoBehaviour
     IEnumerator AutoTeleportAfterSolve(int target)
     {
         yield return new WaitForSeconds(autoTeleportDelay);
-        while (narrator != null && narrator.IsSpeaking)
-            yield return null; // e.g. "Godt gået!"
+        // "Det var korrekt", then (EndQuiz AfterEachRoom) this artifact's quiz question + its feedback.
+        var quiz = FindAnyObjectByType<EndQuiz>();
+        while ((narrator != null && narrator.IsSpeaking) || (quiz != null && quiz.HoldsTeleport))
+            yield return null;
         if (CurrentStop >= target)
             yield break;
-        yield return SayNextRoom();
+        yield return SayNextRoom(target);
         if (CurrentStop < target)
             TeleportTo(target);
     }
 
-    // "Du bliver nu ført videre..." before an automatic teleport.
-    IEnumerator SayNextRoom()
+    // "Du bliver nu ført videre..." before an automatic teleport (own version for the first story).
+    IEnumerator SayNextRoom(int target)
     {
-        if (narrator == null || nextRoomClip == null)
+        var clip = target == 1 && firstRoomClip != null ? firstRoomClip : nextRoomClip;
+        if (narrator == null || clip == null)
             yield break;
-        narrator.PlaySequence(nextRoomClip);
+        narrator.PlaySequence(clip);
         yield return null; // the narrator starts on the next frame
         while (narrator.IsSpeaking)
             yield return null;
@@ -549,7 +577,7 @@ public class GuidedNavigation : MonoBehaviour
             yield return new WaitForSeconds(pauseBeforeFirstTeleport);
         if (AutoTeleport && CurrentStop == 0 && stops.Count > 1)
         {
-            yield return SayNextRoom();
+            yield return SayNextRoom(1);
             if (CurrentStop == 0)
                 TeleportTo(1);
         }
@@ -629,12 +657,7 @@ public class GuidedNavigation : MonoBehaviour
                 rig.RotateAround(head.position, transform.up, Vector3.SignedAngle(headForward, transform.forward, transform.up));
         }
 
-        // The head (not the rig origin) ends up above the stop; the rig's feet go to the floor there.
-        rig.position += Vector3.ProjectOnPlane(target - head.position, transform.up);
-        rig.position += transform.up * (FloorHeightAt(target) - Vector3.Dot(rig.position, transform.up));
-
-        Physics.SyncTransforms(); // the CharacterController keeps its own copy of the position
-        lockedRigX = RigX();
+        PlaceHeadAt(target);
         CurrentStop = index;
         SessionLogger.Info("TeleportTo", $"stop {index}{(stops[index].room != null ? " (" + stops[index].room.name + ")" : "")}");
 
@@ -643,6 +666,17 @@ public class GuidedNavigation : MonoBehaviour
         if (controls != null)
             controls.HapticBoth(controls.TeleportHaptic);
         Teleported?.Invoke();
+    }
+
+    // The head (not the rig origin) ends up above the stop; the rig's feet go to the floor there.
+    void PlaceHeadAt(Vector3 target)
+    {
+        var rig = xrOrigin.Origin.transform;
+        var head = xrOrigin.Camera.transform;
+        rig.position += Vector3.ProjectOnPlane(target - head.position, transform.up);
+        rig.position += transform.up * (FloorHeightAt(target) - Vector3.Dot(rig.position, transform.up));
+        Physics.SyncTransforms(); // the CharacterController keeps its own copy of the position
+        lockedRigX = RigX();
     }
 
     // Height of the floor under a stop (along the museum's up axis); falls back to the stop's own height.

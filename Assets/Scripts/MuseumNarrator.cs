@@ -36,6 +36,9 @@ public class MuseumNarrator : MonoBehaviour
     [SerializeField] AudioClip shortRoomIntroClip;
     bool fullRoomIntroGiven;
 
+    // What a room repeats when the player gets stuck (ArtifactRoom idle reminder): the short "choose" line.
+    public AudioClip ReminderClip => shortRoomIntroClip != null ? shortRoomIntroClip : roomIntroClip;
+
     // The full room intro the first time, the short reminder after that.
     public AudioClip TakeRoomIntro()
     {

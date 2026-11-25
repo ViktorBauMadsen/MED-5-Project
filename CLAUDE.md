@@ -310,3 +310,63 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   `wrongAnswerClip` = Incorrect, like the rooms; **MED5 > Set Up End Quiz**). All assigned in the scene.
 - 2026-11-25: Narration skip back in builds for testing (`MuseumNarrator.skipInBuilds` on in code + scene; right A).
   Turn it off again before the participant build.
+- 2026-11-25: Supervisor playtest feedback (recording list: `Docs/Lydfiler feedback 25 nov.md`; quiz: `Docs/Quiz manuskript.md`):
+  - Quiz per room (team choice): `EndQuiz.timing` = **AfterEachRoom** (default; AtEnd = old behaviour). After a room's
+    "Det var korrekt" (`pauseBeforeRoomQuestion`) that artifact's question is asked (statement matched to the room by
+    `artifact` word in `ArtifactRoom.ArtifactName`); `EndQuiz.HoldsTeleport` makes `GuidedNavigation`'s auto teleport
+    wait, and `narrator.HoldRoomIntros` is set meanwhile. Final room: score clip + outro (intro clip only in AtEnd).
+    `questionIntroClip` ("Quiztid", no buttons) before EVERY question; the buttons are said once per question, only in
+    the reminder after the statement (user).
+  - `answerReminderClip` ("Husk knapperne") after EVERY statement + on replay; answers are accepted during it.
+  - Points: `pointsPerCorrect` 1000, `Points`; optional `pointsGainedClip` after a correct answer; `scoreClips[n]`
+    ("Point 0".."Point 5000") at the end, else the score is shown in Console / desktop help box. Logged in QuizFinished +
+    summary "# quiz score".
+  - `GuidedNavigation.firstRoomClip` / `finalRoomClip` ("Voiceover første historie" / "Voiceover sidste rum" in
+    Narration, assigned by **Set Up Feedback Sounds**) replace `nextRoomClip` for the first / final teleport.
+  - **Set Up End Quiz** also assigns "Quiztid", "Husk knapperne", "Plus point", "Point N" (Final Quiz root).
+  - Artifacts too close: `ArtifactRoom.modelPushBack` 0.25 m moves only the 3D MODELS (children of the artifact
+    objects) away along the path in Play mode (live-tunable; hitbox collider, voice + side guide stay); warns if a model
+    then overlaps the door. `ArtifactRoom.playerStepBack` 0.1 m puts the auto teleport stop further back than
+    `standDistance`. New fields aren't in the scene yet, so these code defaults apply.
+  - Still audio-only (team): "Vælg imellem de to genstande" + "Room intro" should say one artifact left / one right,
+    "mærk med controllerne", side button = hear; more realistic false quiz statements (suggestions in the manuscript;
+    also update EndQuiz False Text in the scene); check question clips don't say "sidste".
+- 2026-11-25: No final quiz any more (user): ONE question per artifact right after its room is the only quiz.
+  `EndQuiz.timing` / AtEnd / `introClip` removed. After the last artifact's question the game ends where the player
+  is: `pauseBeforeOutro` 1 s, then `outroClip` ("Tak fordi du hjalp Nationalmuseet...") -> `scoreClips[n]` ("Du fik N
+  point... tag headsettet af"); `HoldsTeleport` stays on. `GuidedNavigation.teleportToFinalRoom` (default off) skips
+  the auto teleport to the final (empty) room; `finalRoomClip` / "Voiceover sidste rum" removed.
+- 2026-11-25: Group decision: the button reminder comes BEFORE the question: Quiztid -> "Husk knapperne"
+  (`answerReminderClip`) -> question -> statement (answers accepted from here). Replay (side button) = question +
+  statement only. (Supersedes "reminder after every statement" above.)
+- 2026-11-25: Artifact distance reworked (user): `modelPushBack` / `playerStepBack` REPLACED by a target,
+  `ArtifactRoom.modelDistance` (0.8 m): the nearest part of the two 3D models (renderer bounds below the artifact
+  objects, along the path) must be at least that far in front of the player's stop. The scene has NO Pedestal/Divider
+  objects, so the base stop is the fallback Display z - 1 m, which put the player level with the models (a fixed
+  0.25 m shift did nothing visible). `GetTeleportStop` = base stop - extra, extra = max(0, modelDistance - (model front
+  - base stop)); `ApplyModelDistance()` (called once from `GuidedNavigation.BuildStops`, Play mode) shifts every box /
+  sphere / capsule collider of both artifacts the same extra toward the player (collider `center`), so the hitboxes
+  keep their place relative to the player (same reach + side guide) while models + voices stay put. Console per room:
+  "[ArtifactRoom] Room_N: models are X m in front of the original stop; stop Y m back ...". Not used with
+  `teleportStop`. Verified from the motion logs (S014 vs S008): at 1.3 m the head stood 2.1 / 1.0 / 0.9 m further
+  back in rooms 1 / 2 / 3, but the user still found it too close (big models, far apart) -> default 2.5 m.
+  User: 0.8 m still too close -> default 1.3 m, and LIVE-tunable in Play mode: changing Model
+  Distance re-applies only the difference to the hitboxes, fires `ArtifactRoom.StopMoved`, and GuidedNavigation
+  recomputes that stop and moves the player along if standing there (`PlaceHeadAt`, no haptic / Teleported event).
+  Field not saved in the scene yet.
+- 2026-11-25: All five FALSE quiz statements rewritten (user: all of them, realistic + a bit harder; one wrong detail
+  each): Uroksen "døde på stedet", Hvalfanger "kun til fest", Egtved "birkestamme", Guldhorn "Christiansborg brændte",
+  Struensee "livgarde ved parader". In EndQuiz defaults + docs; the scene still has the old False Text saved (update it
+  in the inspector) and the "... forkert" clips must be re-recorded.
+- 2026-11-25: Idle reminder (user liked it): `ArtifactRoom.idleReminderDelay` 15 s: after the story, no button press while
+  nobody talks (voices, results and the "Hov" cooldown restart the count) -> the narrator repeats
+  `idleReminderClip` (empty = `MuseumNarrator.ReminderClip` = the short room intro "Vælg imellem de to genstande", which
+  the team re-records with left/right + controllers + buttons). Max `idleReminderMax` 3 per room; a side-button press
+  interrupts it. Logged as room event `IdleReminder` (events CSV only, no summary column). Code defaults apply.
+- 2026-11-25: New recordings from `Narration/New Audios 25-11-2026` put in place (folder removed). Re-recorded (copied
+  over the old files, old .meta/GUID kept, old versions backed up in `Narration/Old audios 25-11-2026~`): "Vælg imellem
+  de to genstande", "Room intro", the five "Sidste spørgsmål forkert ..." and Final Quiz "Outro". New (moved with their
+  .meta): `Narration/Voiceover første historie`, `Final Quiz/Quiztid`, "Husk knapperne", "Plus point", "Point 0".."Point
+  5000". `EndQuiz.DefaultStatements()` holds the quiz texts; **MED5 > Set Up End Quiz** now also copies question / true /
+  false text from it into the scene (matched by Artifact; Is True untouched). Run Set Up Feedback Sounds + Set Up End
+  Quiz and save the scene.

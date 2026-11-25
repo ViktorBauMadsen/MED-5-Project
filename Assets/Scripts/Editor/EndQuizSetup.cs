@@ -1,14 +1,17 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // MED5 > Set Up End Quiz: puts EndQuiz on the Museum root (if missing) and assigns the recorded clips from
 // Assets/Audio/Narration/Final Quiz:
-//   "Intro til sidste spørgerunde" -> intro, "Outro" -> outro,
+//   "Outro" -> outro (end of the game),
 //   <artifact folder>/"... rigtig ..." -> true version, "... forkert ..." -> false version, "... slutning ..." -> ending
-//   (folder per question = EndQuiz question's Artifact field: Uroksen, Hvalfanger, Egtvedpigen, Guldhornene, Struensee).
+//   (folder per question = EndQuiz question's Artifact field: Uroksen, Hvalfanger, Egtvedpigen, Guldhornene, Struensee),
+//   "Quiztid" -> before every question, "Husk knapperne" -> button reminder after every statement,
+//   "Plus point" -> after a correct answer, "Point 0" ... "Point 5000" -> the score said at the end.
 // Clips that aren't found are left as they are (empty = the facilitator reads that part aloud).
 // Safe to run again whenever new recordings are added. Save the scene afterwards.
 public static class EndQuizSetup
@@ -59,8 +62,35 @@ public static class EndQuizSetup
         }
         static string FileName(string rel) => rel.Substring(rel.LastIndexOf('/') + 1);
 
-        Assign(so.FindProperty("introClip"), "Intro", r => !r.Contains('/') && FileName(r).StartsWith("intro"));
         Assign(so.FindProperty("outroClip"), "Outro", r => !r.Contains('/') && FileName(r).StartsWith("outro"));
+        // Supervisor feedback 25 Nov (Docs/Lydfiler feedback 25 nov.md):
+        Assign(so.FindProperty("questionIntroClip"), "Quiztid",
+               r => !r.Contains('/') && FileName(r).StartsWith("quiztid"));
+        Assign(so.FindProperty("answerReminderClip"), "Husk knapperne",
+               r => !r.Contains('/') && FileName(r).StartsWith("husk knapperne"));
+        Assign(so.FindProperty("pointsGainedClip"), "Plus point",
+               r => !r.Contains('/') && FileName(r).StartsWith("plus point"));
+        // "Point 0" ... "Point 5000" -> score clip [points / pointsPerCorrect].
+        var scoreClips = so.FindProperty("scoreClips");
+        int perCorrect = Mathf.Max(1, so.FindProperty("pointsPerCorrect").intValue);
+        scoreClips.arraySize = Mathf.Max(scoreClips.arraySize, so.FindProperty("artifactQuestions").arraySize + 1);
+        var pointFile = new Regex(@"^point (\d+)");
+        foreach (var c in clips.Where(c => !c.rel.Contains('/')))
+        {
+            var m = pointFile.Match(FileName(c.rel));
+            if (!m.Success) continue;
+            int points = int.Parse(m.Groups[1].Value);
+            if (points % perCorrect != 0 || points / perCorrect >= scoreClips.arraySize)
+            {
+                log.AppendLine($"Skipped {c.clip.name}: {points} isn't 0..{(scoreClips.arraySize - 1) * perCorrect} in steps of {perCorrect}.");
+                continue;
+            }
+            scoreClips.GetArrayElementAtIndex(points / perCorrect).objectReferenceValue = c.clip;
+            log.AppendLine($"Score {points}: {c.clip.name}");
+        }
+        for (int i = 0; i < scoreClips.arraySize; i++)
+            if (scoreClips.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                missing.Add($"Point {i * perCorrect}");
         var correctVoice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Narration/Det var korrekt.mp3");
         so.FindProperty("correctAnswerClip").objectReferenceValue = correctVoice;
         log.AppendLine(correctVoice != null ? "Correct answer: Det var korrekt" : "Missing Narration/Det var korrekt.mp3");
@@ -68,6 +98,24 @@ public static class EndQuizSetup
         so.FindProperty("wrongAnswerClip").objectReferenceValue = wrongVoice;
         log.AppendLine(wrongVoice != null ? "Wrong answer: Incorrect" : "Missing Narration/Incorrect.mp3");
         var questions = so.FindProperty("artifactQuestions");
+        // Texts (question / true / false) from the code (EndQuiz.DefaultStatements = Docs/Quiz manuskript.md), so the
+        // scene's log texts match the recordings. Is True stays as set in the scene.
+        foreach (var d in EndQuiz.DefaultStatements())
+        {
+            for (int i = 0; i < questions.arraySize; i++)
+            {
+                var q = questions.GetArrayElementAtIndex(i);
+                if (!string.Equals(q.FindPropertyRelative("artifact").stringValue.Trim(), d.artifact,
+                                   System.StringComparison.OrdinalIgnoreCase)) continue;
+                bool changed = q.FindPropertyRelative("falseText").stringValue != d.falseText
+                               || q.FindPropertyRelative("trueText").stringValue != d.trueText
+                               || q.FindPropertyRelative("question").stringValue != d.question;
+                q.FindPropertyRelative("question").stringValue = d.question;
+                q.FindPropertyRelative("trueText").stringValue = d.trueText;
+                q.FindPropertyRelative("falseText").stringValue = d.falseText;
+                if (changed) log.AppendLine($"Texts updated: {d.artifact} (false: \"{d.falseText}\")");
+            }
+        }
         for (int i = 0; i < questions.arraySize; i++)
         {
             var q = questions.GetArrayElementAtIndex(i);

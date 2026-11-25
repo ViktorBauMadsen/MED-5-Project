@@ -14,6 +14,20 @@ public static class FeedbackSoundsSetup
     const string CorrectPath = "Assets/Audio/Narration/Det var korrekt.mp3";
     const string NextRoomPath = "Assets/Audio/Narration/Voiceover der fører dig til nyt rum.mp3";
     const string ShortRoomIntroPath = "Assets/Audio/Narration/Vælg imellem de to genstande.mp3";
+    const string FirstRoomName = "Voiceover første historie";
+
+    // A clip directly in Assets/Audio/Narration with this name (any audio format).
+    static AudioClip FindNarration(string fileName)
+    {
+        foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio/Narration" }))
+        {
+            var path = AssetDatabase.GUIDToAssetPath(guid);
+            if (System.IO.Path.GetDirectoryName(path).Replace('\\', '/') == "Assets/Audio/Narration"
+                && System.IO.Path.GetFileNameWithoutExtension(path).Equals(fileName, System.StringComparison.OrdinalIgnoreCase))
+                return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+        }
+        return null;
+    }
 
     [MenuItem("MED5/Set Up Feedback Sounds")]
     static void Setup()
@@ -55,6 +69,11 @@ public static class FeedbackSoundsSetup
             so.FindProperty("teleportVolume").floatValue = 0.25f;
             var nextRoom = AssetDatabase.LoadAssetAtPath<AudioClip>(NextRoomPath);
             so.FindProperty("nextRoomClip").objectReferenceValue = nextRoom;
+            // Own version for the first story (supervisor feedback 25 Nov), once recorded.
+            var firstRoom = FindNarration(FirstRoomName);
+            if (firstRoom != null) so.FindProperty("firstRoomClip").objectReferenceValue = firstRoom;
+            log.AppendLine(firstRoom != null ? $"Before the teleport to the first story: \"{firstRoom.name}\"."
+                                             : $"No \"{FirstRoomName}\" in Assets/Audio/Narration yet (first story: the normal voiceover).");
             so.ApplyModifiedProperties();
             log.AppendLine("Teleport: arrival chime off (the voiceover before each teleport replaces it).");
             log.AppendLine(nextRoom != null ? $"Before every automatic teleport: \"{nextRoom.name}\"."

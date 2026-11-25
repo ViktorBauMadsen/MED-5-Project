@@ -842,8 +842,9 @@ public class SessionLogger : MonoBehaviour
             sb.AppendLine("# observations (facilitator keys, all rooms + outside): " + string.Join("; ",
                 ObservationNames.Select((n, i) => $"{n} {ordered.Sum(r => r.observations[i]) + observationsOutside[i]}")));
             if (quiz == null) quiz = FindAnyObjectByType<EndQuiz>();
-            if (quiz != null && (quiz.IsRunning || quiz.IsFinished))
-                sb.AppendLine($"# quiz score: {quiz.Score}/{quiz.QuestionCount}{(quiz.IsFinished ? "" : " (not finished)")} (details: _quiz.csv)");
+            if (quiz != null && (quiz.IsRunning || quiz.IsFinished || quiz.Asked > 0))
+                sb.AppendLine($"# quiz score: {quiz.Score}/{quiz.Asked} asked of {quiz.QuestionCount} = {quiz.Points} points" +
+                              $"{(quiz.IsFinished ? "" : " (not finished)")} (details: _quiz.csv)");
             sb.AppendLine("# room_total_s = arrival -> correct answer; story_s = story start -> choosing possible; " +
                           "choice_time_s = choosing possible -> correct answer (active time). TOTAL room_total_s = whole session.");
             sb.AppendLine("# guide_felt_* / first_touch_* = seconds after arrival that hand first felt the side guide / touched its " +

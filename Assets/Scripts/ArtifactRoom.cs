@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -41,6 +42,17 @@ public class ArtifactRoom : MonoBehaviour
              "Empty = automatically just in front of the pedestals.")]
     [SerializeField] Transform teleportStop;
 
+    [Header("Distance to the player (supervisor 25 Nov: the artifacts were too close)")]
+    [Tooltip("How far (m, along the path) the NEAREST part of the two 3D models must be in front of the player at " +
+             "this room's stop. If the models are closer than that, in Play mode the stop moves back by the difference " +
+             "AND the artifacts' hitboxes (box / sphere / capsule colliders) move toward the player by the same amount: " +
+             "the hitboxes stay exactly where they were relative to the player (same reach, same haptic side guide), " +
+             "while the models (and their voices) stay put and look farther away. The Console says per room how far " +
+             "the models were and how much was moved. Live in Play mode: change it and the player (if standing at " +
+             "this stop) and the hitboxes move right away; copy the value you like after Play. " +
+             "0 = off. Not used when Teleport Stop is set.")]
+    [SerializeField, Min(0f)] float modelDistance = 2.5f;
+
     [Header("Narration")]
     [Tooltip("The artifact's intro (e.g. \"Uroksen Intro\"). Plays when the player enters the room, followed by the narrator's Room intro.")]
     [SerializeField] AudioClip artifactIntroClip;
@@ -53,6 +65,16 @@ public class ArtifactRoom : MonoBehaviour
     [Tooltip("Seconds between arriving in the room and the start of the artifact intro (the room's ambience fades in meanwhile).")]
     [SerializeField, Min(0f)] float introDelay = 1.5f;
     [SerializeField, Range(0f, 1f)] float artifactVoiceVolume = 1f;
+
+    [Header("Reminder when the player gets stuck")]
+    [Tooltip("After the story: if the player presses no button for this many seconds while nobody is talking, the " +
+             "narrator repeats what to do. Pressing any button (or a voice playing) restarts the count. 0 = off.")]
+    [SerializeField, Min(0f)] float idleReminderDelay = 15f;
+    [Tooltip("At most this many reminders per room. 0 = no limit.")]
+    [SerializeField, Min(0)] int idleReminderMax = 3;
+    [Tooltip("What the narrator says. Empty = the narrator's short room intro (\"Vælg imellem de to genstande\": " +
+             "left / right, feel with the controllers, side button = hear, top button = choose).")]
+    [SerializeField] AudioClip idleReminderClip;
 
     [Header("Optional extra information (not recorded yet)")]
     [Tooltip("Longer, optional story about the artifact. Offered after the room is solved: press the main button to hear it, " +
@@ -158,6 +180,8 @@ public class ArtifactRoom : MonoBehaviour
     float duck = 1f, beaconFade, ambienceFade;
     readonly XRSelectFilterDelegate noGrabbing = new XRSelectFilterDelegate((_, _) => false);
     bool grabBlocked;
+    float lastActivity = -1f;
+    int idleReminders;
 
     void Awake()
     {
@@ -170,6 +194,9 @@ public class ArtifactRoom : MonoBehaviour
         if (artifactB != null) homeB = new Pose(artifactB.transform.localPosition, artifactB.transform.localRotation);
         voiceA = CreateVoiceSource(artifactA);
         voiceB = CreateVoiceSource(artifactB);
+        hitboxesShifted = false; // colliders are back at their saved centers at every Play start
+        appliedExtra = 0f;
+        appliedModelDistance = -1f;
 
         var choice = correctArtifact;
         if (choice == Choice.Random)
@@ -248,12 +275,19 @@ public class ArtifactRoom : MonoBehaviour
     }
 
     // Where the player should stand in this room when teleporting (world space; y = the room's floor level).
-    // The teleport stop if set, otherwise `standDistance` in front of the pedestals' front edge, on the path.
+    // The teleport stop if set, otherwise `standDistance` in front of the pedestals' front edge, on the path, moved
+    // further back if the 3D models would be closer than `modelDistance` (see ExtraDistance).
     public Vector3 GetTeleportStop(float standDistance)
     {
         if (teleportStop != null)
             return teleportStop.position;
+        float baseZ = BaseStopZ(standDistance);
+        return transform.TransformPoint(new Vector3(0f, 0f, baseZ - ExtraDistance(baseZ, out _)));
+    }
 
+    // Room-local z of the stop before the model distance is applied.
+    float BaseStopZ(float standDistance)
+    {
         float frontZ = float.PositiveInfinity;
         if (display != null)
         {
@@ -274,7 +308,96 @@ public class ArtifactRoom : MonoBehaviour
         {
             frontZ = 0f;
         }
-        return transform.TransformPoint(new Vector3(0f, 0f, frontZ - standDistance));
+        return frontZ - standDistance;
+    }
+
+    // How much further back (m) the stop at room-local z `stopZ` must go so the nearest part of the 3D models is at
+    // least `modelDistance` in front of it (along the path). `modelFrontZ` = room-local z of that nearest part
+    // (+infinity if no model renderer was found). The models don't move, so this is the same every time it's asked.
+    float ExtraDistance(float stopZ, out float modelFrontZ)
+    {
+        modelFrontZ = float.PositiveInfinity;
+        foreach (var artifact in new[] { artifactA, artifactB })
+        {
+            if (artifact == null) continue;
+            // The 3D model = renderers below the artifact object; the artifact's own renderer (the old placeholder
+            // orb) only counts if there is no model.
+            var renderers = artifact.GetComponentsInChildren<Renderer>(true)
+                .Where(r => r.enabled && r.gameObject.activeInHierarchy && !(r is ParticleSystemRenderer))
+                .ToList();
+            var models = renderers.Where(r => r.gameObject != artifact.gameObject).ToList();
+            foreach (var r in models.Count > 0 ? models : renderers)
+            {
+                var b = r.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = b.center + Vector3.Scale(b.extents,
+                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    modelFrontZ = Mathf.Min(modelFrontZ, transform.InverseTransformPoint(corner).z);
+                }
+            }
+        }
+        if (modelDistance <= 0f || float.IsPositiveInfinity(modelFrontZ))
+            return 0f;
+        return Mathf.Max(0f, modelDistance - (modelFrontZ - stopZ));
+    }
+
+    // Play mode, called by GuidedNavigation when it builds the teleport stops (the stop itself is already moved back by
+    // ExtraDistance) and again whenever Model Distance is changed in the inspector: moves every collider of both
+    // artifacts the same amount toward the player (along the path) by shifting the collider's center. The artifact
+    // object itself (model + voice) doesn't move, so the hitboxes keep their place relative to the player while the
+    // models look farther away. Safe to call again: only the difference to what was already shifted is applied.
+    public void ApplyModelDistance(float standDistance)
+    {
+        if (teleportStop != null) return;
+        hitboxesShifted = true;
+        appliedStandDistance = standDistance;
+        appliedModelDistance = modelDistance;
+        float baseZ = BaseStopZ(standDistance);
+        float extra = ExtraDistance(baseZ, out float modelFrontZ);
+        if (float.IsPositiveInfinity(modelFrontZ))
+        {
+            Debug.LogWarning($"[ArtifactRoom] {name}: no 3D model renderer found under the artifacts, so the model " +
+                             "distance can't be measured; stop and hitboxes are left as they are.", this);
+            return;
+        }
+        Debug.Log($"[ArtifactRoom] {name}: models are {modelFrontZ - baseZ:0.00} m in front of the original stop; " +
+                  (extra > 0f
+                      ? $"stop {extra:0.00} m back and hitboxes {extra:0.00} m toward the player -> models now " +
+                        $"{modelFrontZ - baseZ + extra:0.00} m away (Model Distance {modelDistance:0.00} m)."
+                      : $"already at least Model Distance {modelDistance:0.00} m, nothing moved."), this);
+        float delta = extra - appliedExtra;
+        if (Mathf.Abs(delta) > 0.0001f)
+            ShiftHitboxes(-transform.forward * delta);
+        appliedExtra = extra;
+    }
+    bool hitboxesShifted;
+    float appliedExtra, appliedStandDistance, appliedModelDistance = -1f;
+    // Fired when Model Distance was changed in Play mode and this room's stop moved (GuidedNavigation moves the stop,
+    // and the player if they are standing at it).
+    public event System.Action<ArtifactRoom> StopMoved;
+
+    void ShiftHitboxes(Vector3 worldShift)
+    {
+        foreach (var artifact in new[] { artifactA, artifactB })
+        {
+            if (artifact == null) continue;
+            foreach (var c in artifact.GetComponentsInChildren<Collider>(true))
+            {
+                var local = c.transform.InverseTransformVector(worldShift);
+                switch (c)
+                {
+                    case BoxCollider box: box.center += local; break;
+                    case SphereCollider sphere: sphere.center += local; break;
+                    case CapsuleCollider capsule: capsule.center += local; break;
+                    default:
+                        Debug.LogWarning($"[ArtifactRoom] {name}: can't move the {c.GetType().Name} on {c.name} " +
+                                         "(only box / sphere / capsule colliders); that hitbox stays where it was.", c);
+                        break;
+                }
+            }
+        }
+        Physics.SyncTransforms();
     }
 
     // Colliders of both artifacts (for checking they can be reached from the teleport stop).
@@ -310,6 +433,12 @@ public class ArtifactRoom : MonoBehaviour
 
     void Update()
     {
+        // Model Distance changed in the inspector during Play: move the hitboxes + the stop (and the player) live.
+        if (hitboxesShifted && teleportStop == null && !Mathf.Approximately(modelDistance, appliedModelDistance))
+        {
+            ApplyModelDistance(appliedStandDistance);
+            StopMoved?.Invoke(this);
+        }
         if (controls != null && grabBlocked != (controls.ArtifactControls != MuseumControls.ArtifactControlScheme.GripToHoldTriggerToChoose))
             ApplyControlScheme();
 
@@ -319,6 +448,7 @@ public class ArtifactRoom : MonoBehaviour
         else
             UpdateSideGuide();
         UpdatePendingDescription();
+        UpdateIdleReminder();
         UpdateExtendedInfoOffer();
         UpdateBackgroundAudio();
     }
@@ -358,6 +488,31 @@ public class ArtifactRoom : MonoBehaviour
         StoryFinished = true;
         SessionLogger.RoomEvent(this, "StoryFinished", "choosing possible");
     }
+
+    // The player has done nothing for `idleReminderDelay` s since the story (no press, nobody talking): the narrator
+    // repeats what to do. Any press, voice or choice result restarts the count.
+    void UpdateIdleReminder()
+    {
+        if (idleReminderDelay <= 0f || !IsActive || IsSolved || !StoryFinished || narrator == null)
+            return;
+        if (lastActivity < 0f || IsTalking || choosing || Time.time < nextChoiceTime)
+        {
+            lastActivity = Time.time;
+            return;
+        }
+        if ((idleReminderMax > 0 && idleReminders >= idleReminderMax) || Time.time - lastActivity < idleReminderDelay)
+            return;
+        var clip = idleReminderClip != null ? idleReminderClip : narrator.ReminderClip;
+        if (clip == null)
+            return;
+        idleReminders++;
+        lastActivity = Time.time;
+        narrator.PlaySequence(clip);
+        SessionLogger.RoomEvent(this, "IdleReminder", $"#{idleReminders}: no press for {idleReminderDelay:F0} s; {clip.name}");
+    }
+
+    // A button press in this room (handled or not): the player isn't stuck.
+    void MarkActivity() => lastActivity = Time.time;
 
     // For the session log's test conditions.
     public bool SoundBeacons => soundBeacons;
@@ -464,6 +619,7 @@ public class ArtifactRoom : MonoBehaviour
     {
         if (controls == null || !controls.UsesSideButtons || !IsActive || IsSolved)
             return;
+        MarkActivity();
         if (!StoryFinished && narrator != null)
         {
             controls.Haptic(hand, controls.NotYetHaptic); // still telling the story
@@ -483,6 +639,7 @@ public class ArtifactRoom : MonoBehaviour
     {
         if (controls == null || !controls.UsesSideButtons || !IsActive || IsSolved)
             return;
+        MarkActivity();
         if (!StoryFinished && narrator != null)
         {
             controls.Haptic(hand, controls.NotYetHaptic);
@@ -779,6 +936,7 @@ public class ArtifactRoom : MonoBehaviour
     {
         if (chosen == null || IsSolved || !IsActive)
             return;
+        MarkActivity();
         if (choosing || Time.time < nextChoiceTime)
         {
             // The previous result / "Hov, det er vidst ikke helt rigtigt" is still playing: "not yet" taps, so the
