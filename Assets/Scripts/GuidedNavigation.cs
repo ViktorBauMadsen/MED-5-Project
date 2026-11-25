@@ -66,8 +66,8 @@ public class GuidedNavigation : MonoBehaviour
     [SerializeField] bool allowTeleportBack = true;
     [Tooltip("Turn the player to face along the path after each teleport.")]
     [SerializeField] bool faceForwardOnTeleport = true;
-    [Tooltip("Play a soft sound on arrival after a teleport, so the player knows they have moved (pilot test: unclear without it).")]
-    [SerializeField] bool teleportSound = true;
+    [Tooltip("Play a soft sound on arrival after a teleport. Off: the nextRoomClip voiceover before each teleport tells the player they are moving.")]
+    [SerializeField] bool teleportSound = false;
     [Tooltip("Played at the new position. A gentle two-note chime (PlaceholderAudio.Arrive) is used if empty.")]
     [SerializeField] AudioClip teleportClip;
     [SerializeField, Range(0f, 1f)] float teleportVolume = 0.25f;

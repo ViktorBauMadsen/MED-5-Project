@@ -301,3 +301,6 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   0.2/0.05 s -> 0.5/0.1 s (felt on top of the side guide), `pressHaptic` 0.4/0.05 s -> 0.5/0.08 s. Choose presses while
   the result / "Hov, det er vidst..." still plays (BlockedWait) now give the `notYetHaptic` taps instead of nothing, so
   no press is ever silent. Scene doesn't save these fields, so the code defaults apply.
+- 2026-11-25: Teleport arrival chime removed again (`GuidedNavigation.teleportSound` off in code, scene and **MED5 > Set Up
+  Feedback Sounds**): the "Voiceover der fører dig til nyt rum" clip (`nextRoomClip`) before every teleport replaces it.
+  Teleport haptic stays.

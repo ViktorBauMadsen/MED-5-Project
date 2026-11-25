@@ -5,8 +5,8 @@ using UnityEngine;
 // MED5 > Set Up Feedback Sounds (after pilot test 1):
 // - every ArtifactRoom: wrong choice -> narrator says Narration/Incorrect ("Hov, det er vidst ikke helt rigtigt")
 //   after the soft wrong tone (tryAgainClip);
-// - GuidedNavigation: teleport sound back on, as a quiet two-note arrival chime (empty clip = PlaceholderAudio.Arrive)
-//   at volume 0.25, instead of the old loud whoosh.
+// - GuidedNavigation: teleport arrival chime off; the "Voiceover der fører dig til nyt rum" clip (nextRoomClip),
+//   said before every automatic teleport, replaces it.
 // Safe to run again. Save the scene afterwards.
 public static class FeedbackSoundsSetup
 {
@@ -46,13 +46,13 @@ public static class FeedbackSoundsSetup
         if (nav != null)
         {
             var so = new SerializedObject(nav);
-            so.FindProperty("teleportSound").boolValue = true;
+            so.FindProperty("teleportSound").boolValue = false; // the nextRoomClip voiceover replaces it
             so.FindProperty("teleportClip").objectReferenceValue = null; // -> gentle arrival chime
             so.FindProperty("teleportVolume").floatValue = 0.25f;
             var nextRoom = AssetDatabase.LoadAssetAtPath<AudioClip>(NextRoomPath);
             so.FindProperty("nextRoomClip").objectReferenceValue = nextRoom;
             so.ApplyModifiedProperties();
-            log.AppendLine("Teleport: soft arrival chime on, volume 0.25.");
+            log.AppendLine("Teleport: arrival chime off (the voiceover before each teleport replaces it).");
             log.AppendLine(nextRoom != null ? $"Before every automatic teleport: \"{nextRoom.name}\"."
                                             : "Missing " + NextRoomPath + " (no voice before teleports).");
         }

@@ -3085,7 +3085,7 @@ MonoBehaviour:
   stickThreshold: 0.7
   allowTeleportBack: 1
   faceForwardOnTeleport: 1
-  teleportSound: 1
+  teleportSound: 0
   teleportClip: {fileID: 0}
   teleportVolume: 0.25
   armReach: 0.6
