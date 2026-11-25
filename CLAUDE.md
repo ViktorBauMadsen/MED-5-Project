@@ -340,7 +340,7 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   (`answerReminderClip`) -> question -> statement (answers accepted from here). Replay (side button) = question +
   statement only. (Supersedes "reminder after every statement" above.)
 - 2026-11-25: Artifact distance reworked (user): `modelPushBack` / `playerStepBack` REPLACED by a target,
-  `ArtifactRoom.modelDistance` (0.8 m): the nearest part of the two 3D models (renderer bounds below the artifact
+  `ArtifactRoom.modelDistance` (0.8 m; now `artifactViewDistance`, see below): the nearest part of the two 3D models (renderer bounds below the artifact
   objects, along the path) must be at least that far in front of the player's stop. The scene has NO Pedestal/Divider
   objects, so the base stop is the fallback Display z - 1 m, which put the player level with the models (a fixed
   0.25 m shift did nothing visible). `GetTeleportStop` = base stop - extra, extra = max(0, modelDistance - (model front
@@ -348,8 +348,12 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   sphere / capsule collider of both artifacts the same extra toward the player (collider `center`), so the hitboxes
   keep their place relative to the player (same reach + side guide) while models + voices stay put. Console per room:
   "[ArtifactRoom] Room_N: models are X m in front of the original stop; stop Y m back ...". Not used with
-  `teleportStop`. Verified from the motion logs (S014 vs S008): at 1.3 m the head stood 2.1 / 1.0 / 0.9 m further
-  back in rooms 1 / 2 / 3, but the user still found it too close (big models, far apart) -> default 2.5 m.
+  `teleportStop`. Motion logs (S014 vs S008): the head stood 2.1 / 1.0 / 0.9 m further back in rooms 1 / 2 / 3, but
+  S014-S018 all had the SAME stop (room 1 head z 2.346) although the default went 0.8 -> 1.3 -> 2.5: Unity gives a NEW
+  field the code default once, when it first recompiles with the scene open; later default changes don't reach the open
+  scene's components, even if the scene was never saved. So every run used 0.8 m. Field renamed to
+  `artifactViewDistance` (default 2.5 m) to pick up the new default. LESSON: to change a value that's already been
+  compiled once, set it in the inspector (and save the scene), or rename the field.
   User: 0.8 m still too close -> default 1.3 m, and LIVE-tunable in Play mode: changing Model
   Distance re-applies only the difference to the hitboxes, fires `ArtifactRoom.StopMoved`, and GuidedNavigation
   recomputes that stop and moves the player along if standing there (`PlaceHeadAt`, no haptic / Teleported event).
@@ -370,3 +374,9 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   5000". `EndQuiz.DefaultStatements()` holds the quiz texts; **MED5 > Set Up End Quiz** now also copies question / true /
   false text from it into the scene (matched by Artifact; Is True untouched). Run Set Up Feedback Sounds + Set Up End
   Quiz and save the scene.
+- 2026-11-25: Supervisor: the controls are only explained in the first TWO rooms. `MuseumNarrator.TakeRoomIntro()`:
+  room 1 = full "Room intro", rooms 2..`controlsIntroRooms` (2) = `shortRoomIntroClip` "Vælg imellem de to genstande"
+  (left/right + buttons), later rooms = `choosePromptClip` "Vælg nu en af genstandene" (no controls) = the OLD 2.4 s
+  "Vælg imellem..." recording, restored from `Old audios 25-11-2026~` as its own file (own GUID, Decompress On Load).
+  The idle reminder (`ReminderClip`) stays the short line WITH the controls in every room. Assigned by **MED5 > Set Up
+  Feedback Sounds** (run + save the scene).

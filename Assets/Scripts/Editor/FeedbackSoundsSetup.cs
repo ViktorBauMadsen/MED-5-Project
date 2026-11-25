@@ -15,6 +15,7 @@ public static class FeedbackSoundsSetup
     const string NextRoomPath = "Assets/Audio/Narration/Voiceover der fører dig til nyt rum.mp3";
     const string ShortRoomIntroPath = "Assets/Audio/Narration/Vælg imellem de to genstande.mp3";
     const string FirstRoomName = "Voiceover første historie";
+    const string ChoosePromptName = "Vælg nu en af genstandene"; // rooms 3-5: no controls any more
 
     // A clip directly in Assets/Audio/Narration with this name (any audio format).
     static AudioClip FindNarration(string fileName)
@@ -55,9 +56,15 @@ public static class FeedbackSoundsSetup
         {
             var so = new SerializedObject(narrator);
             so.FindProperty("shortRoomIntroClip").objectReferenceValue = shortIntro;
+            var choosePrompt = FindNarration(ChoosePromptName);
+            so.FindProperty("choosePromptClip").objectReferenceValue = choosePrompt;
+            int controlsRooms = so.FindProperty("controlsIntroRooms").intValue;
             so.ApplyModifiedProperties();
-            log.AppendLine(shortIntro != null ? $"Rooms 2-5: \"{shortIntro.name}\" instead of the full room intro."
-                                              : "Missing " + ShortRoomIntroPath + " (full room intro in every room).");
+            log.AppendLine("Room 1: full room intro (controls).");
+            log.AppendLine(shortIntro != null ? $"Rooms 2-{controlsRooms}: \"{shortIntro.name}\" (controls, short); also the idle reminder."
+                                              : "Missing " + ShortRoomIntroPath + " (full room intro instead).");
+            log.AppendLine(choosePrompt != null ? $"Rooms {controlsRooms + 1}-5: \"{choosePrompt.name}\" (no controls)."
+                                                : $"No \"{ChoosePromptName}\" in Assets/Audio/Narration (rooms {controlsRooms + 1}-5 get the short intro).");
         }
 
         var nav = Object.FindAnyObjectByType<GuidedNavigation>(FindObjectsInactive.Include);

@@ -1356,7 +1356,7 @@ MonoBehaviour:
   hidePedestals: 1
   previousRoom: {fileID: 207289366}
   teleportStop: {fileID: 0}
-  modelDistance: 0.8
+  artifactViewDistance: 2.5
   artifactIntroClip: {fileID: 8300000, guid: 3246ec6746191094d92248c45e252cb3, type: 3}
   realClip: {fileID: 8300000, guid: 68fc146e203ff354b880c62c534adbb2, type: 3}
   fakeClip: {fileID: 8300000, guid: b6f44b1c042dc694da4f875c373eb19f, type: 3}
@@ -1554,7 +1554,7 @@ MonoBehaviour:
   hidePedestals: 1
   previousRoom: {fileID: 488652886}
   teleportStop: {fileID: 0}
-  modelDistance: 0.8
+  artifactViewDistance: 2.5
   artifactIntroClip: {fileID: 8300000, guid: c5367c785e4b8a545acac4fe328eba11, type: 3}
   realClip: {fileID: 8300000, guid: 0cfe6b8ada915c747aa5d71b977786b8, type: 3}
   fakeClip: {fileID: 8300000, guid: 1606eb78939c76c42927a0f1d4332355, type: 3}
@@ -2818,6 +2818,8 @@ MonoBehaviour:
     m_Flags: 0
     m_Priority: 0
   shortRoomIntroClip: {fileID: 8300000, guid: 8bb275d50c490154aab2f7002cbebdc0, type: 3}
+  choosePromptClip: {fileID: 8300000, guid: 7083dfedf3d4465b97eebb2057990fab, type: 3}
+  controlsIntroRooms: 2
 --- !u!114 &336679819
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3450,7 +3452,7 @@ MonoBehaviour:
   hidePedestals: 1
   previousRoom: {fileID: 1134814414}
   teleportStop: {fileID: 0}
-  modelDistance: 0.8
+  artifactViewDistance: 2.5
   artifactIntroClip: {fileID: 8300000, guid: 7908efc602f1ca74cbb13b63e031269c, type: 3}
   realClip: {fileID: 8300000, guid: 542f5e0e8c42b5f44aceff6036b4516f, type: 3}
   fakeClip: {fileID: 8300000, guid: bb3620bd2c505814aa0b8d25bcecb7f9, type: 3}
@@ -4608,7 +4610,7 @@ MonoBehaviour:
   hidePedestals: 1
   previousRoom: {fileID: 141143156}
   teleportStop: {fileID: 0}
-  modelDistance: 0.8
+  artifactViewDistance: 2.5
   artifactIntroClip: {fileID: 8300000, guid: b71130238933c9f45a50e5ffd4d9b5dc, type: 3}
   realClip: {fileID: 8300000, guid: cd8b02b47cf50b6439a042bf61aed8aa, type: 3}
   fakeClip: {fileID: 8300000, guid: abb30abe9d6c93044a7464c62daa9eaa, type: 3}
@@ -7680,7 +7682,7 @@ MonoBehaviour:
   hidePedestals: 1
   previousRoom: {fileID: 0}
   teleportStop: {fileID: 0}
-  modelDistance: 0.8
+  artifactViewDistance: 2.5
   artifactIntroClip: {fileID: 8300000, guid: 4dea134151f3bba4aba8d5d32783c73f, type: 3}
   realClip: {fileID: 8300000, guid: 6c605619e29b1f143a55bdf4ee352527, type: 3}
   fakeClip: {fileID: 8300000, guid: 16df19703bb5b124aa80accb3108289d, type: 3}

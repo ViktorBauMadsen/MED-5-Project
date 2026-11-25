@@ -51,7 +51,7 @@ public class ArtifactRoom : MonoBehaviour
              "the models were and how much was moved. Live in Play mode: change it and the player (if standing at " +
              "this stop) and the hitboxes move right away; copy the value you like after Play. " +
              "0 = off. Not used when Teleport Stop is set.")]
-    [SerializeField, Min(0f)] float modelDistance = 2.5f;
+    [SerializeField, Min(0f)] float artifactViewDistance = 2.5f;
 
     [Header("Narration")]
     [Tooltip("The artifact's intro (e.g. \"Uroksen Intro\"). Plays when the player enters the room, followed by the narrator's Room intro.")]
@@ -276,7 +276,7 @@ public class ArtifactRoom : MonoBehaviour
 
     // Where the player should stand in this room when teleporting (world space; y = the room's floor level).
     // The teleport stop if set, otherwise `standDistance` in front of the pedestals' front edge, on the path, moved
-    // further back if the 3D models would be closer than `modelDistance` (see ExtraDistance).
+    // further back if the 3D models would be closer than `artifactViewDistance` (see ExtraDistance).
     public Vector3 GetTeleportStop(float standDistance)
     {
         if (teleportStop != null)
@@ -312,7 +312,7 @@ public class ArtifactRoom : MonoBehaviour
     }
 
     // How much further back (m) the stop at room-local z `stopZ` must go so the nearest part of the 3D models is at
-    // least `modelDistance` in front of it (along the path). `modelFrontZ` = room-local z of that nearest part
+    // least `artifactViewDistance` in front of it (along the path). `modelFrontZ` = room-local z of that nearest part
     // (+infinity if no model renderer was found). The models don't move, so this is the same every time it's asked.
     float ExtraDistance(float stopZ, out float modelFrontZ)
     {
@@ -337,13 +337,13 @@ public class ArtifactRoom : MonoBehaviour
                 }
             }
         }
-        if (modelDistance <= 0f || float.IsPositiveInfinity(modelFrontZ))
+        if (artifactViewDistance <= 0f || float.IsPositiveInfinity(modelFrontZ))
             return 0f;
-        return Mathf.Max(0f, modelDistance - (modelFrontZ - stopZ));
+        return Mathf.Max(0f, artifactViewDistance - (modelFrontZ - stopZ));
     }
 
     // Play mode, called by GuidedNavigation when it builds the teleport stops (the stop itself is already moved back by
-    // ExtraDistance) and again whenever Model Distance is changed in the inspector: moves every collider of both
+    // ExtraDistance) and again whenever Artifact View Distance is changed in the inspector: moves every collider of both
     // artifacts the same amount toward the player (along the path) by shifting the collider's center. The artifact
     // object itself (model + voice) doesn't move, so the hitboxes keep their place relative to the player while the
     // models look farther away. Safe to call again: only the difference to what was already shifted is applied.
@@ -352,7 +352,7 @@ public class ArtifactRoom : MonoBehaviour
         if (teleportStop != null) return;
         hitboxesShifted = true;
         appliedStandDistance = standDistance;
-        appliedModelDistance = modelDistance;
+        appliedModelDistance = artifactViewDistance;
         float baseZ = BaseStopZ(standDistance);
         float extra = ExtraDistance(baseZ, out float modelFrontZ);
         if (float.IsPositiveInfinity(modelFrontZ))
@@ -364,8 +364,8 @@ public class ArtifactRoom : MonoBehaviour
         Debug.Log($"[ArtifactRoom] {name}: models are {modelFrontZ - baseZ:0.00} m in front of the original stop; " +
                   (extra > 0f
                       ? $"stop {extra:0.00} m back and hitboxes {extra:0.00} m toward the player -> models now " +
-                        $"{modelFrontZ - baseZ + extra:0.00} m away (Model Distance {modelDistance:0.00} m)."
-                      : $"already at least Model Distance {modelDistance:0.00} m, nothing moved."), this);
+                        $"{modelFrontZ - baseZ + extra:0.00} m away (Artifact View Distance {artifactViewDistance:0.00} m)."
+                      : $"already at least Artifact View Distance {artifactViewDistance:0.00} m, nothing moved."), this);
         float delta = extra - appliedExtra;
         if (Mathf.Abs(delta) > 0.0001f)
             ShiftHitboxes(-transform.forward * delta);
@@ -373,7 +373,7 @@ public class ArtifactRoom : MonoBehaviour
     }
     bool hitboxesShifted;
     float appliedExtra, appliedStandDistance, appliedModelDistance = -1f;
-    // Fired when Model Distance was changed in Play mode and this room's stop moved (GuidedNavigation moves the stop,
+    // Fired when Artifact View Distance was changed in Play mode and this room's stop moved (GuidedNavigation moves the stop,
     // and the player if they are standing at it).
     public event System.Action<ArtifactRoom> StopMoved;
 
@@ -433,8 +433,8 @@ public class ArtifactRoom : MonoBehaviour
 
     void Update()
     {
-        // Model Distance changed in the inspector during Play: move the hitboxes + the stop (and the player) live.
-        if (hitboxesShifted && teleportStop == null && !Mathf.Approximately(modelDistance, appliedModelDistance))
+        // Artifact View Distance changed in the inspector during Play: move the hitboxes + the stop (and the player) live.
+        if (hitboxesShifted && teleportStop == null && !Mathf.Approximately(artifactViewDistance, appliedModelDistance))
         {
             ApplyModelDistance(appliedStandDistance);
             StopMoved?.Invoke(this);

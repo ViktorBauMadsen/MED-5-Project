@@ -507,7 +507,7 @@ public class GuidedNavigation : MonoBehaviour
         }
     }
 
-    // ArtifactRoom.modelDistance changed in Play mode: recompute that room's stop; move the player along if they stand there.
+    // ArtifactRoom.artifactViewDistance changed in Play mode: recompute that room's stop; move the player along if they stand there.
     void OnRoomStopMoved(ArtifactRoom room)
     {
         for (int i = 0; i < stops.Count; i++)

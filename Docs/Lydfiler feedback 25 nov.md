@@ -20,7 +20,10 @@ Outro → Point.
 
 Når I overskriver en fil og beholder navnet, finder scenen den selv.
 
-### Narration/Vælg imellem de to genstande (rum 2-5, og når spilleren går i stå)
+**Rum 3-5** (vejleder: knapperne forklares kun i de første to rum) får den gamle optagelse "Vælg nu en af
+genstandene", som nu ligger som `Narration/Vælg nu en af genstandene` (skal ikke optages igen).
+
+### Narration/Vælg imellem de to genstande (rum 2, og når spilleren går i stå)
 "Der står en genstand til venstre og en til højre. Venstre controller er til venstre genstand, og højre controller
 til højre genstand. Mærk efter dem med controllerne. Sideknappen fortæller om genstanden, og den øverste knap vælger
 den."

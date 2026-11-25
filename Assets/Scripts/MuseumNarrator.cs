@@ -31,23 +31,31 @@ public class MuseumNarrator : MonoBehaviour
 
     public AudioClip RoomIntroClip => roomIntroClip;
 
-    [Tooltip("Played after the artifact intro in every room EXCEPT the first (\"Vælg imellem de to genstande\"); the " +
-             "first room gets the full Room Intro that explains the controls. Empty = the full one every time.")]
+    [Tooltip("\"Vælg imellem de to genstande\" (left/right + buttons, short): after the artifact intro in rooms 2 .. " +
+             "Controls Intro Rooms; the first room gets the full Room Intro. Also the idle reminder in every room. " +
+             "Empty = the full one.")]
     [SerializeField] AudioClip shortRoomIntroClip;
-    bool fullRoomIntroGiven;
+    [Tooltip("\"Vælg nu en af genstandene\" (no controls): after the artifact intro in the rooms after Controls Intro " +
+             "Rooms (supervisor: by then the player has heard the controls twice). Empty = the short intro.")]
+    [SerializeField] AudioClip choosePromptClip;
+    [Tooltip("How many rooms explain the controls (room 1 = full Room Intro, rooms 2..N = Short Room Intro). " +
+             "The rooms after that only get the Choose Prompt.")]
+    [SerializeField, Min(1)] int controlsIntroRooms = 2;
+    int roomIntrosGiven;
 
-    // What a room repeats when the player gets stuck (ArtifactRoom idle reminder): the short "choose" line.
+    // What a room repeats when the player gets stuck (ArtifactRoom idle reminder): the short line WITH the controls,
+    // in every room (a stuck player may have forgotten them).
     public AudioClip ReminderClip => shortRoomIntroClip != null ? shortRoomIntroClip : roomIntroClip;
 
-    // The full room intro the first time, the short reminder after that.
+    // Room 1: the full room intro; rooms 2..controlsIntroRooms: the short one with the controls; after that: only
+    // "Vælg nu en af genstandene". Missing clips fall back to the longer one.
     public AudioClip TakeRoomIntro()
     {
-        if (!fullRoomIntroGiven || shortRoomIntroClip == null)
-        {
-            fullRoomIntroGiven = true;
-            return roomIntroClip;
-        }
-        return shortRoomIntroClip;
+        roomIntrosGiven++;
+        AudioClip clip = roomIntrosGiven <= 1 ? roomIntroClip
+                       : roomIntrosGiven <= controlsIntroRooms ? shortRoomIntroClip
+                       : choosePromptClip != null ? choosePromptClip : shortRoomIntroClip;
+        return clip != null ? clip : roomIntroClip;
     }
     public bool IsGameIntroPlaying { get; private set; }
     // True while any narration is playing (or a sequence is between clips).
@@ -94,6 +102,8 @@ public class MuseumNarrator : MonoBehaviour
         AudioLevel.Leveled(gameIntroClip);
         AudioLevel.Leveled(roomIntroClip);
         AudioLevel.Leveled(shortRoomIntroClip);
+        AudioLevel.Leveled(choosePromptClip);
+        roomIntrosGiven = 0;
     }
 
     void OnEnable()
