@@ -4,13 +4,14 @@ using UnityEngine;
 
 // MED5 > Set Up Feedback Sounds (after pilot test 1):
 // - every ArtifactRoom: wrong choice -> narrator says Narration/Incorrect ("Hov, det er vidst ikke helt rigtigt")
-//   after the soft wrong tone (tryAgainClip);
+//   after the soft wrong tone (tryAgainClip); correct choice -> "Det var korrekt" after the chime (encouragementClip);
 // - GuidedNavigation: teleport arrival chime off; the "Voiceover der fører dig til nyt rum" clip (nextRoomClip),
 //   said before every automatic teleport, replaces it.
 // Safe to run again. Save the scene afterwards.
 public static class FeedbackSoundsSetup
 {
     const string IncorrectPath = "Assets/Audio/Narration/Incorrect.mp3";
+    const string CorrectPath = "Assets/Audio/Narration/Det var korrekt.mp3";
     const string NextRoomPath = "Assets/Audio/Narration/Voiceover der fører dig til nyt rum.mp3";
     const string ShortRoomIntroPath = "Assets/Audio/Narration/Vælg imellem de to genstande.mp3";
 
@@ -22,13 +23,16 @@ public static class FeedbackSoundsSetup
         if (incorrect == null) log.AppendLine("Missing " + IncorrectPath + " (wrong-choice voice not set).");
 
         var rooms = Object.FindObjectsByType<ArtifactRoom>(FindObjectsInactive.Include);
+        var correctVoice = AssetDatabase.LoadAssetAtPath<AudioClip>(CorrectPath);
+        if (correctVoice == null) log.AppendLine("Missing " + CorrectPath + " (correct-choice voice not set).");
         foreach (var room in rooms)
         {
-            if (incorrect == null) break;
             var so = new SerializedObject(room);
-            so.FindProperty("tryAgainClip").objectReferenceValue = incorrect;
+            if (incorrect != null) so.FindProperty("tryAgainClip").objectReferenceValue = incorrect;
+            if (correctVoice != null) so.FindProperty("encouragementClip").objectReferenceValue = correctVoice;
             so.ApplyModifiedProperties();
-            log.AppendLine($"{room.name}: wrong choice -> \"{incorrect.name}\"");
+            log.AppendLine($"{room.name}: wrong -> \"{(incorrect != null ? incorrect.name : "-")}\", " +
+                           $"correct -> \"{(correctVoice != null ? correctVoice.name : "-")}\"");
         }
 
         var narrator = Object.FindAnyObjectByType<MuseumNarrator>(FindObjectsInactive.Include);

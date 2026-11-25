@@ -91,6 +91,12 @@ public class EndQuiz : MonoBehaviour
     [Header("Feedback")]
     [Tooltip("Off (default): a choice only gives a neutral tick + buzz. On: correct chime / soft wrong tone.")]
     [SerializeField] bool revealAnswer = false;
+    [Tooltip("Narrator says this after a CORRECT answer (Narration/Det var korrekt), even with Reveal Answer off. " +
+             "Set by MED5 > Set Up End Quiz. Empty = nothing.")]
+    [SerializeField] AudioClip correctAnswerClip;
+    [Tooltip("Narrator says this after a WRONG answer (Narration/Incorrect, \"Hov, det er vidst ikke helt rigtigt\"), " +
+             "like in the rooms. Set by MED5 > Set Up End Quiz. Empty = nothing.")]
+    [SerializeField] AudioClip wrongAnswerClip;
 
     public bool IsRunning { get; private set; }
     public bool IsFinished { get; private set; }
@@ -131,6 +137,8 @@ public class EndQuiz : MonoBehaviour
             AudioLevel.Leveled(s.VersionClip);
             AudioLevel.Leveled(s.endingClip);
         }
+        AudioLevel.Leveled(correctAnswerClip);
+        AudioLevel.Leveled(wrongAnswerClip);
         if (runQuiz && artifactQuestions.Length > 0)
             StartCoroutine(Run());
     }
@@ -168,7 +176,9 @@ public class EndQuiz : MonoBehaviour
         IsRunning = true;
         SessionLogger.Info("QuizStarted", $"{artifactQuestions.Length} true/false questions; true = {trueHand} top button; " +
                                           $"versions = {string.Join(" ", Array.ConvertAll(artifactQuestions, q => Word(q.isTrue)))}" +
-                                          $"{(randomizeVersions ? " (random)" : "")}; reveal answer = {revealAnswer}");
+                                          $"{(randomizeVersions ? " (random)" : "")}; reveal answer = {revealAnswer}; " +
+                                          $"correct voice = {(correctAnswerClip != null ? correctAnswerClip.name : "none")}; " +
+                                          $"wrong voice = {(wrongAnswerClip != null ? wrongAnswerClip.name : "none")}");
         if (narrator != null && introClip != null)
         {
             narrator.PlaySequence(introClip);
@@ -226,6 +236,13 @@ public class EndQuiz : MonoBehaviour
                 yield return new WaitForSeconds(0.2f);
                 AudioSource.PlayClipAtPoint(correct ? PlaceholderAudio.Correct : PlaceholderAudio.Wrong, SidePosition(chosen), 0.6f);
                 if (controls != null) controls.Haptic(chosen, correct ? controls.CorrectHaptic : controls.WrongHaptic);
+            }
+            var resultClip = correct ? correctAnswerClip : wrongAnswerClip;
+            if (resultClip != null && narrator != null)
+            {
+                yield return new WaitForSeconds(0.3f); // after the click
+                narrator.PlaySequence(resultClip);
+                yield return WaitForNarrator();
             }
             CurrentText = "";
             yield return new WaitForSeconds(pauseBetweenQuestions);

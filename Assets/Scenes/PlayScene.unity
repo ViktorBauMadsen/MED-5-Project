@@ -1388,7 +1388,7 @@ MonoBehaviour:
   wrongVolume: 0.6
   choiceRegisteredClip: {fileID: 0}
   resultDelay: 0.2
-  encouragementClip: {fileID: 0}
+  encouragementClip: {fileID: 8300000, guid: 1dd57181ca71a5042b6f3cc28911f0df, type: 3}
   tryAgainClip: {fileID: 8300000, guid: 71ea13f1b4e83154cb62f7903ee6a478, type: 3}
   wrongChoiceCooldown: 1
   onActivated:
@@ -1694,7 +1694,7 @@ MonoBehaviour:
   wrongVolume: 0.6
   choiceRegisteredClip: {fileID: 0}
   resultDelay: 0.2
-  encouragementClip: {fileID: 0}
+  encouragementClip: {fileID: 8300000, guid: 1dd57181ca71a5042b6f3cc28911f0df, type: 3}
   tryAgainClip: {fileID: 8300000, guid: 71ea13f1b4e83154cb62f7903ee6a478, type: 3}
   wrongChoiceCooldown: 1
   onActivated:
@@ -3213,6 +3213,8 @@ MonoBehaviour:
   gapBetweenParts: 0.4
   readAloudTime: 6
   revealAnswer: 0
+  correctAnswerClip: {fileID: 8300000, guid: 1dd57181ca71a5042b6f3cc28911f0df, type: 3}
+  wrongAnswerClip: {fileID: 8300000, guid: 71ea13f1b4e83154cb62f7903ee6a478, type: 3}
 --- !u!1 &359428791
 GameObject:
   m_ObjectHideFlags: 0
@@ -4022,7 +4024,7 @@ MonoBehaviour:
   wrongVolume: 0.6
   choiceRegisteredClip: {fileID: 0}
   resultDelay: 0.2
-  encouragementClip: {fileID: 0}
+  encouragementClip: {fileID: 8300000, guid: 1dd57181ca71a5042b6f3cc28911f0df, type: 3}
   tryAgainClip: {fileID: 8300000, guid: 71ea13f1b4e83154cb62f7903ee6a478, type: 3}
   wrongChoiceCooldown: 1
   onActivated:
@@ -5288,7 +5290,7 @@ MonoBehaviour:
   wrongVolume: 0.6
   choiceRegisteredClip: {fileID: 0}
   resultDelay: 0.2
-  encouragementClip: {fileID: 0}
+  encouragementClip: {fileID: 8300000, guid: 1dd57181ca71a5042b6f3cc28911f0df, type: 3}
   tryAgainClip: {fileID: 8300000, guid: 71ea13f1b4e83154cb62f7903ee6a478, type: 3}
   wrongChoiceCooldown: 1
   onActivated:
@@ -8471,7 +8473,7 @@ MonoBehaviour:
   wrongVolume: 0.6
   choiceRegisteredClip: {fileID: 0}
   resultDelay: 0.2
-  encouragementClip: {fileID: 0}
+  encouragementClip: {fileID: 8300000, guid: 1dd57181ca71a5042b6f3cc28911f0df, type: 3}
   tryAgainClip: {fileID: 8300000, guid: 71ea13f1b4e83154cb62f7903ee6a478, type: 3}
   wrongChoiceCooldown: 1
   onActivated:

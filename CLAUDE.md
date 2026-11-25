@@ -304,3 +304,7 @@ Designed first and foremost for **blind / visually impaired players**, but also 
 - 2026-11-25: Teleport arrival chime removed again (`GuidedNavigation.teleportSound` off in code, scene and **MED5 > Set Up
   Feedback Sounds**): the "Voiceover der fører dig til nyt rum" clip (`nextRoomClip`) before every teleport replaces it.
   Teleport haptic stays.
+- 2026-11-25: "Det var korrekt" (`Narration/Det var korrekt.mp3`) after every correct choice: rooms via
+  `ArtifactRoom.encouragementClip` (after the chime; **MED5 > Set Up Feedback Sounds**), end quiz via
+  `EndQuiz.correctAnswerClip` (after the click, even with `revealAnswer` off, next question waits for it; wrong answers get
+  `wrongAnswerClip` = Incorrect, like the rooms; **MED5 > Set Up End Quiz**). All assigned in the scene.

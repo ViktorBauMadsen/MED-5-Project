@@ -110,7 +110,7 @@ public class ArtifactRoom : MonoBehaviour
     [SerializeField] AudioClip choiceRegisteredClip;
     [Tooltip("Seconds between \"choice registered\" and the result, so the two are heard separately.")]
     [SerializeField, Min(0f)] float resultDelay = 0.2f;
-    [Tooltip("Optional short encouraging voice line after a correct choice (e.g. \"Godt gået!\"). Not recorded yet.")]
+    [Tooltip("Voice line after a correct choice: Narration/Det var korrekt. Set by MED5 > Set Up Feedback Sounds.")]
     [SerializeField] AudioClip encouragementClip;
     [Tooltip("Short, friendly voice line after a wrong choice: Narration/Incorrect (\"Hov, det er vidst ikke helt rigtigt\"). " +
              "Set by MED5 > Set Up Feedback Sounds. No new choice is accepted while it plays.")]

@@ -61,6 +61,12 @@ public static class EndQuizSetup
 
         Assign(so.FindProperty("introClip"), "Intro", r => !r.Contains('/') && FileName(r).StartsWith("intro"));
         Assign(so.FindProperty("outroClip"), "Outro", r => !r.Contains('/') && FileName(r).StartsWith("outro"));
+        var correctVoice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Narration/Det var korrekt.mp3");
+        so.FindProperty("correctAnswerClip").objectReferenceValue = correctVoice;
+        log.AppendLine(correctVoice != null ? "Correct answer: Det var korrekt" : "Missing Narration/Det var korrekt.mp3");
+        var wrongVoice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Narration/Incorrect.mp3");
+        so.FindProperty("wrongAnswerClip").objectReferenceValue = wrongVoice;
+        log.AppendLine(wrongVoice != null ? "Wrong answer: Incorrect" : "Missing Narration/Incorrect.mp3");
         var questions = so.FindProperty("artifactQuestions");
         for (int i = 0; i < questions.arraySize; i++)
         {
