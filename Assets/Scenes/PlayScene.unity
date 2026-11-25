@@ -3138,7 +3138,7 @@ MonoBehaviour:
   volume: 1
   targetLoudness: 0.1
   allowSkip: 1
-  skipInBuilds: 0
+  skipInBuilds: 1
   skipAction:
     m_Name: Skip
     m_Type: 1

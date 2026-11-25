@@ -24,7 +24,7 @@ public class MuseumNarrator : MonoBehaviour
     [Tooltip("Skip button (right controller A / keyboard Space) stops the current clip; the next one in the sequence plays.")]
     [SerializeField] bool allowSkip = true;
     [Tooltip("Skipping is a developer tool: off = it only works in the Unity Editor, not in a build given to participants.")]
-    [SerializeField] bool skipInBuilds = false;
+    [SerializeField] bool skipInBuilds = true; // on for testing builds; turn off for the participant build
 
     public bool SkipEnabled => allowSkip && (Application.isEditor || skipInBuilds);
     [SerializeField] InputAction skipAction = new InputAction("Skip", InputActionType.Button);

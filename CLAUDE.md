@@ -308,3 +308,5 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   `ArtifactRoom.encouragementClip` (after the chime; **MED5 > Set Up Feedback Sounds**), end quiz via
   `EndQuiz.correctAnswerClip` (after the click, even with `revealAnswer` off, next question waits for it; wrong answers get
   `wrongAnswerClip` = Incorrect, like the rooms; **MED5 > Set Up End Quiz**). All assigned in the scene.
+- 2026-11-25: Narration skip back in builds for testing (`MuseumNarrator.skipInBuilds` on in code + scene; right A).
+  Turn it off again before the participant build.
