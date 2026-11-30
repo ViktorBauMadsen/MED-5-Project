@@ -244,16 +244,41 @@ public class MuseumControls : MonoBehaviour
         leftListenButton, rightListenButton, leftChooseButton, rightChooseButton,
     };
 
-    void OnLeftMain(InputAction.CallbackContext _) => MainPressed?.Invoke(Hand.Left);
-    void OnRightMain(InputAction.CallbackContext _) => MainPressed?.Invoke(Hand.Right);
-    void OnLeftListen(InputAction.CallbackContext _) => ListenPressed?.Invoke(Hand.Left);
-    void OnRightListen(InputAction.CallbackContext _) => ListenPressed?.Invoke(Hand.Right);
-    void OnLeftChoose(InputAction.CallbackContext _) => ChoosePressed?.Invoke(Hand.Left);
-    void OnRightChoose(InputAction.CallbackContext _) => ChoosePressed?.Invoke(Hand.Right);
+    void OnLeftMain(InputAction.CallbackContext _) { if (!WaitingForStart()) MainPressed?.Invoke(Hand.Left); }
+    void OnRightMain(InputAction.CallbackContext _) { if (!WaitingForStart()) MainPressed?.Invoke(Hand.Right); }
+    void OnLeftListen(InputAction.CallbackContext _) { if (!WaitingForStart()) ListenPressed?.Invoke(Hand.Left); }
+    void OnRightListen(InputAction.CallbackContext _) { if (!WaitingForStart()) ListenPressed?.Invoke(Hand.Right); }
+    void OnLeftChoose(InputAction.CallbackContext _) => SimulateChoose(Hand.Left);
+    void OnRightChoose(InputAction.CallbackContext _) => SimulateChoose(Hand.Right);
 
     // Desktop playtest: act as if that button was pressed.
-    public void SimulateListen(Hand hand) => ListenPressed?.Invoke(hand);
-    public void SimulateChoose(Hand hand) => ChoosePressed?.Invoke(hand);
+    public void SimulateListen(Hand hand) { if (!WaitingForStart()) ListenPressed?.Invoke(hand); }
+    public void SimulateChoose(Hand hand)
+    {
+        if (WaitingForStart())
+        {
+            // Before the game starts only the RIGHT top button does anything: it starts the game. The press is not
+            // passed on, so no room / quiz / logger sees it as a choice.
+            if (hand == Hand.Right)
+            {
+                startFrame = Time.frameCount;
+                narrator.BeginGame();
+                Haptic(Hand.Right, pressHaptic);
+            }
+            return;
+        }
+        ChoosePressed?.Invoke(hand);
+    }
+
+    // True while the narrator waits for the start button: every button press is swallowed meanwhile. Also true in the
+    // frame of the start press itself, so the same trigger press can't reach the "main button" action as well.
+    int startFrame = -1;
+    bool WaitingForStart()
+    {
+        if (narrator == null)
+            narrator = FindAnyObjectByType<MuseumNarrator>();
+        return (narrator != null && narrator.WaitingForStart) || Time.frameCount == startFrame;
+    }
 
     public Vector2 Stick(Hand hand) => (hand == Hand.Left ? leftStick : rightStick).ReadValue<Vector2>();
 

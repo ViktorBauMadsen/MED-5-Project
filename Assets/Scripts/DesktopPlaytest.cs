@@ -94,7 +94,10 @@ public class DesktopPlaytest : MonoBehaviour
         {
             // Same as the controller's top-back button (trigger) on that side.
             var room0 = ActiveRoom();
-            Status(room0 != null && !room0.StoryFinished
+            var narrator0 = FindAnyObjectByType<MuseumNarrator>();
+            if (narrator0 != null && narrator0.WaitingForStart)
+                Status(index == 1 ? "Game started" : "Waiting for start: RIGHT click starts the game");
+            else Status(room0 != null && !room0.StoryFinished
                 ? "Wait: the story is still being told"
                 : $"Top button {(index == 0 ? "LEFT" : "RIGHT")}: choose");
             controls.SimulateChoose(index == 0 ? Hand.Left : Hand.Right);

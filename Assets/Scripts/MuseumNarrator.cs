@@ -17,6 +17,9 @@ public class MuseumNarrator : MonoBehaviour
     [SerializeField] AudioClip roomIntroClip;
     [Tooltip("Player can't move (only look around) while the game introduction plays.")]
     [SerializeField] bool lockMovementDuringIntro = true;
+    [Tooltip("The game waits (silent, nothing happens) until the RIGHT controller's top button (trigger) is pressed, so " +
+             "the facilitator can seat the player and start when ready. Desktop: right click. Off = starts at once.")]
+    [SerializeField] bool waitForStartButton = true;
     [SerializeField, Range(0f, 1f)] float volume = 1f;
     [Tooltip("All voice clips (narration + artifact descriptions) are leveled to this average loudness, so recordings made at different volumes sound the same. 0.1 ≈ -20 dB.")]
     [SerializeField, Range(0.02f, 0.3f)] float targetLoudness = 0.1f;
@@ -57,7 +60,13 @@ public class MuseumNarrator : MonoBehaviour
                        : choosePromptClip != null ? choosePromptClip : shortRoomIntroClip;
         return clip != null ? clip : roomIntroClip;
     }
+    // True from scene start until the game intro has finished, INCLUDING the wait for the start button, so rooms,
+    // tutorial and teleports all wait.
     public bool IsGameIntroPlaying { get; private set; }
+    // True until the start button is pressed (MuseumControls swallows every button press meanwhile).
+    public bool WaitingForStart { get; private set; }
+    // Fired once when the game starts (start button pressed, or at once when Wait For Start Button is off).
+    public event Action GameStarted;
     // True while any narration is playing (or a sequence is between clips).
     public bool IsSpeaking => sequence != null || (source != null && source.isPlaying);
     // Fired when the narrator starts talking, so artifact voices can stop (no two voices at once).
@@ -104,6 +113,18 @@ public class MuseumNarrator : MonoBehaviour
         AudioLevel.Leveled(shortRoomIntroClip);
         AudioLevel.Leveled(choosePromptClip);
         roomIntrosGiven = 0;
+        // Set here (not in Start) so nothing else can start the game before the first frame.
+        WaitingForStart = waitForStartButton;
+        IsGameIntroPlaying = true;
+    }
+
+    // The start button (right trigger, MuseumControls) or the context menu. Does nothing once the game has started.
+    [ContextMenu("Start Game")]
+    public void BeginGame()
+    {
+        if (!WaitingForStart) return;
+        WaitingForStart = false;
+        Debug.Log("[MuseumNarrator] Start button pressed: the game starts.");
     }
 
     void OnEnable()
@@ -143,8 +164,7 @@ public class MuseumNarrator : MonoBehaviour
 
     void Start()
     {
-        if (gameIntroClip != null)
-            StartCoroutine(GameIntro());
+        StartCoroutine(GameIntro());
     }
 
     IEnumerator GameIntro()
@@ -152,8 +172,17 @@ public class MuseumNarrator : MonoBehaviour
         IsGameIntroPlaying = true;
         var locked = lockMovementDuringIntro ? LockMovement() : null;
 
-        PlaySequence(gameIntroClip);
-        yield return sequence;
+        if (WaitingForStart)
+            Debug.Log("[MuseumNarrator] Waiting for the start button (right controller trigger / right click).");
+        while (WaitingForStart)
+            yield return null;
+        GameStarted?.Invoke();
+
+        if (gameIntroClip != null)
+        {
+            PlaySequence(gameIntroClip);
+            yield return sequence;
+        }
 
         if (locked != null)
             foreach (var provider in locked)

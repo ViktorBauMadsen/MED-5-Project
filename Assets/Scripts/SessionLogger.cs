@@ -20,7 +20,7 @@ using UnityEngine.InputSystem;
 // Quest: /sdcard/Android/data/<package name>/files/Logs (copy with Meta Quest Developer Hub or adb pull).
 //
 // Events (column "event"):
-//   SessionStart (test conditions in "detail"), GameIntroFinished, TutorialStarted/Finished, TeleportTo,
+//   SessionStart (test conditions in "detail"), GameStarted (start button; the clock restarts at 0 here), GameIntroFinished, TutorialStarted/Finished, TeleportTo,
 //   Arrived, StoryStarted, StoryFinished, Solved, GameFinished, NarrationStart/End/Skipped (skip = Editor only),
 //   ListenPress / ChoosePress, Haptic (every vibration pattern: hand, pattern, Delivered / NotDelivered),
 //   GuideFelt / GuideLost (a hand entered / left the side guide's buzz zone), Touch / TouchEnd (hand on its artifact),
@@ -218,6 +218,7 @@ public class SessionLogger : MonoBehaviour
         controls.ListenPressed += OnListenPressed;
         controls.ChoosePressed += OnChoosePressed;
         if (narrator != null) narrator.Skipped += OnSkipped;
+        if (narrator != null) narrator.GameStarted += OnGameStarted;
         var allRooms = FindObjectsByType<ArtifactRoom>();
         foreach (var room in allRooms)
             Stats(room);
@@ -236,6 +237,18 @@ public class SessionLogger : MonoBehaviour
             $"date={DateTime.Now:yyyy-MM-dd}; note={note}");
     }
 
+    // The facilitator pressed the start button (MuseumNarrator waits for it). The clock restarts here, so every time in
+    // the logs counts from the moment the game started (0). The few rows written while waiting (SessionStart, height
+    // calibration) keep their times since the app opened, so the time column jumps back to 0 at the GameStarted row.
+    void OnGameStarted()
+    {
+        double waited = Elapsed();
+        startTime = Now();
+        nextMotion = 0; // the clock went back to 0: keep the motion log running
+        Write(null, "GameStarted", null, null, null,
+              $"start button pressed after {waited.ToString("F1", Inv)} s of waiting; times count from here");
+    }
+
     void OnDestroy()
     {
         if (controls != null)
@@ -244,6 +257,7 @@ public class SessionLogger : MonoBehaviour
             controls.ChoosePressed -= OnChoosePressed;
         }
         if (narrator != null) narrator.Skipped -= OnSkipped;
+        if (narrator != null) narrator.GameStarted -= OnGameStarted;
         Close("SessionEnd");
         if (instance == this) instance = null;
     }
@@ -818,7 +832,7 @@ public class SessionLogger : MonoBehaviour
                 Num(first),
                 Num(ordered.Sum(r => Math.Max(0, Diff(r.storyStarted, r.storyFinished)))),
                 Num(ordered.Sum(r => Math.Max(0, Diff(r.storyFinished, r.solved)))),
-                Num(end), // whole session: start of the app -> last room solved (or now)
+                Num(end), // whole session: start button -> last room solved (or now)
                 "", "",
                 ordered.Sum(r => r.listens).ToString(Inv), ordered.Sum(r => r.listensReal).ToString(Inv),
                 ordered.Sum(r => r.listensFake).ToString(Inv), ordered.Sum(r => r.listensBlocked).ToString(Inv),

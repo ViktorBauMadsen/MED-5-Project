@@ -708,7 +708,8 @@ public class ArtifactRoom : MonoBehaviour
         {
             bool inRoom = false;
             var cam = Camera.main;
-            if (cam != null && (IsActive || IsSolved))
+            // Silent until the facilitator starts the game (MuseumNarrator.WaitingForStart).
+            if (cam != null && (IsActive || IsSolved) && (narrator == null || !narrator.WaitingForStart))
                 inRoom = Mathf.Abs(transform.InverseTransformPoint(cam.transform.position).z) <= roomHalfLength;
             ambienceFade = Mathf.MoveTowards(ambienceFade, inRoom ? 1f : 0f, step);
             ambience.volume = ambienceVolume * duck * ambienceFade;

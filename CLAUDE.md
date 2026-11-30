@@ -390,3 +390,12 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   `RoomSoundscape.farVolume` 0.7 at `farDistance` 10 m. (4) Room ambience loops weren't leveled (Guldhornene wind ~8 dB
   under the Uroksen background): leveled to `ArtifactRoom.ambienceLoudness` 0.1, then `ambienceVolume`. New fields, so
   code defaults apply. Not yet listened to in the headset.
+- 2026-11-30: Start button (user: the game started the moment the app opened). `MuseumNarrator.waitForStartButton`
+  (default on): from Awake the game waits silently (`WaitingForStart`; `IsGameIntroPlaying` is already true, so rooms,
+  tutorial and teleports wait; room ambience stays silent) until the RIGHT controller's top button (trigger) is pressed
+  (desktop: right click; context menu **Start Game**), then `GameStarted` fires and the game intro plays.
+  `MuseumControls` swallows every button press while waiting (and in the start press's frame), so the start press is
+  never seen as a choice / logged press; it gives the press buzz. `SessionLogger` writes a `GameStarted` row and
+  RESTARTS its clock there: all times (arrived_s, TOTAL session time, motion) count from the start press; the rows
+  written while waiting (SessionStart, HeightCalibrated) keep their since-app-open times. Recenter / height
+  calibration still work while waiting, so seat the player, recenter, then press start.
