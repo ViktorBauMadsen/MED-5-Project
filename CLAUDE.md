@@ -399,3 +399,33 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   RESTARTS its clock there: all times (arrived_s, TOTAL session time, motion) count from the start press; the rows
   written while waiting (SessionStart, HeightCalibrated) keep their since-app-open times. Recenter / height
   calibration still work while waiting, so seat the player, recenter, then press start.
+- 2026-11-30: New recordings from `Narration/New audios (fixed)` copied over the old files (old .meta/GUIDs kept; old
+  versions backed up in `Narration/Old audios 30-11-2026~`): the five fake descriptions ("Egtvedpigen / Guldhornene /
+  Hvalfanger / Struensee / Uroksen Falsk") and `Final Quiz/Uroksen/Sidste spørgsmål rigtig`. The "New audios (fixed)"
+  folder is still there (delete it in Unity).
+- 2026-11-30: Controls only explained twice (user). Bug: in rooms 2-5 the idle reminder (WITH the controls) fired the
+  moment the story ended, because the previous room's quiz answer press also reached the next room and set
+  `lastActivity` (S003 log: IdleReminder 0.01 s after StoryFinished in every room). `UpdateIdleReminder` now resets the
+  count until the story is finished, so it only plays after 15 s of real inactivity. Quiz: `EndQuiz
+  .controlsReminderQuestions` (2): "Husk knapperne" only before the first 2 questions; "Quiztid" still before every one.
+  Rooms were already right (`controlsIntroRooms` 2). The idle reminder still says the controls in every room when
+  someone is stuck (earlier decision).
+- 2026-11-30: Struensee hitboxes unreachable (playtest: players reached behind their back). Scene data: both are thin
+  boxes (0.98 x 2.33 x 0.22 m) at room-local x -1.09 / +1.02, z 4.24 / 4.31, i.e. 0.05-0.13 m BEHIND the base stop
+  (display z 5.665 - 1 - standDistance 0.3 = 4.365); the view-distance shift keeps that relative position, so they stay
+  behind the head (Uroksen's boxes are 1.5 m deep, so it wasn't noticed there). New per-room `ArtifactRoom.hitboxForward`
+  / `hitboxInward` (m, Play mode, live-tunable, applied in `ApplyModelDistance` via `ApplyHitboxNudge`): move only the
+  hitboxes (collider centers) forward / toward the path center; models + voices stay. Suggested Room_5: forward 0.45
+  (centers ~0.35 m in front of the head), inward 0.35 (centers at x ~0.7). Set in the inspector + save the scene.
+- 2026-11-30: Audio cleanup (user). NEW LAYOUT (older log entries above use the old paths):
+  `Assets/Audio/Narration/Game` (game intro, Room intro, "Vælg ...", voiceovers, "Det var korrekt", Incorrect),
+  `Narration/Artifacts/<Uroksen|Hvalfanger|Egtvedpigen|Guldhornene|Struensee>` (artifact intro + Korrekt + Falsk),
+  `Narration/Quiz` (Quiztid, Husk knapperne, Plus point, Outro, Point N) + `Quiz/<artifact>` (spørgsmål clips),
+  `Sound effects/<room>` (unchanged). Files moved with their .meta (GUIDs kept; all 78 clips the scene uses verified
+  present after the move). Setup menus point at the new folders (Set Up Feedback Sounds: Narration/Game; Set Up End
+  Quiz: Narration/Quiz; Set Up Grabbing + Narration: intros from Narration/Artifacts). Deleted (verified unused: no
+  scene / prefab / asset reference, not loaded by any setup menu): "New audios (fixed)", the three "~" backup folders
+  (Old long audios~, Old audios 25-11-2026~, Old audios 30-11-2026~), Quiz "Intro til sidste spørgerunde", and sound
+  effects: the five "... opdateret" premixes, "Egtvedpigen intro" + "Struense audio intro" premixes, "lyden af fundne
+  guldhorn", Guldhornene "fodspor", the long "fodtrin lyd struense" (the 4 s "kort" cut is used). Every file left in
+  Assets/Audio is used by PlayScene.

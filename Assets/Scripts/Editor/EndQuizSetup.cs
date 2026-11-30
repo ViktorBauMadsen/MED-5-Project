@@ -6,7 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // MED5 > Set Up End Quiz: puts EndQuiz on the Museum root (if missing) and assigns the recorded clips from
-// Assets/Audio/Narration/Final Quiz:
+// Assets/Audio/Narration/Quiz:
 //   "Outro" -> outro (end of the game),
 //   <artifact folder>/"... rigtig ..." -> true version, "... forkert ..." -> false version, "... slutning ..." -> ending
 //   (folder per question = EndQuiz question's Artifact field: Uroksen, Hvalfanger, Egtvedpigen, Guldhornene, Struensee),
@@ -16,7 +16,7 @@ using UnityEngine;
 // Safe to run again whenever new recordings are added. Save the scene afterwards.
 public static class EndQuizSetup
 {
-    const string Folder = "Assets/Audio/Narration/Final Quiz";
+    const string Folder = "Assets/Audio/Narration/Quiz";
 
     [MenuItem("MED5/Set Up End Quiz")]
     static void Setup()
@@ -91,12 +91,12 @@ public static class EndQuizSetup
         for (int i = 0; i < scoreClips.arraySize; i++)
             if (scoreClips.GetArrayElementAtIndex(i).objectReferenceValue == null)
                 missing.Add($"Point {i * perCorrect}");
-        var correctVoice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Narration/Det var korrekt.mp3");
+        var correctVoice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Narration/Game/Det var korrekt.mp3");
         so.FindProperty("correctAnswerClip").objectReferenceValue = correctVoice;
-        log.AppendLine(correctVoice != null ? "Correct answer: Det var korrekt" : "Missing Narration/Det var korrekt.mp3");
-        var wrongVoice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Narration/Incorrect.mp3");
+        log.AppendLine(correctVoice != null ? "Correct answer: Det var korrekt" : "Missing Narration/Game/Det var korrekt.mp3");
+        var wrongVoice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Narration/Game/Incorrect.mp3");
         so.FindProperty("wrongAnswerClip").objectReferenceValue = wrongVoice;
-        log.AppendLine(wrongVoice != null ? "Wrong answer: Incorrect" : "Missing Narration/Incorrect.mp3");
+        log.AppendLine(wrongVoice != null ? "Wrong answer: Incorrect" : "Missing Narration/Game/Incorrect.mp3");
         var questions = so.FindProperty("artifactQuestions");
         // Texts (question / true / false) from the code (EndQuiz.DefaultStatements = Docs/Quiz manuskript.md), so the
         // scene's log texts match the recordings. Is True stays as set in the scene.

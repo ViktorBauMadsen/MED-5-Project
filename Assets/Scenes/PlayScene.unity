@@ -1357,12 +1357,15 @@ MonoBehaviour:
   previousRoom: {fileID: 207289366}
   teleportStop: {fileID: 0}
   artifactViewDistance: 2.5
+  hitboxForward: 0
+  hitboxInward: 0
   artifactIntroClip: {fileID: 8300000, guid: 3246ec6746191094d92248c45e252cb3, type: 3}
   realClip: {fileID: 8300000, guid: 68fc146e203ff354b880c62c534adbb2, type: 3}
   fakeClip: {fileID: 8300000, guid: b6f44b1c042dc694da4f875c373eb19f, type: 3}
   entryLocalZ: -4
   introDelay: 1.5
   artifactVoiceVolume: 1
+  artifactVoiceFullVolumeDistance: 5
   idleReminderDelay: 15
   idleReminderMax: 3
   idleReminderClip: {fileID: 0}
@@ -1381,6 +1384,7 @@ MonoBehaviour:
   beaconMaxDistance: 20
   ambienceClip: {fileID: 8300000, guid: 8c55955ac47ac6b498d015e56850d90d, type: 3}
   ambienceVolume: 0.3
+  ambienceLoudness: 0.1
   roomHalfLength: 6
   duckWhileTalking: 0.3
   fadeTime: 0.6
@@ -1436,6 +1440,8 @@ MonoBehaviour:
   volume: 1
   minDistance: 6
   maxDistance: 40
+  farVolume: 0.7
+  farDistance: 10
   levelLoudness: 1
   soundLoudness: 0.15
   pauseNarrationForCues: 1
@@ -1555,12 +1561,15 @@ MonoBehaviour:
   previousRoom: {fileID: 488652886}
   teleportStop: {fileID: 0}
   artifactViewDistance: 2.5
+  hitboxForward: 0
+  hitboxInward: 0
   artifactIntroClip: {fileID: 8300000, guid: c5367c785e4b8a545acac4fe328eba11, type: 3}
   realClip: {fileID: 8300000, guid: 0cfe6b8ada915c747aa5d71b977786b8, type: 3}
   fakeClip: {fileID: 8300000, guid: 1606eb78939c76c42927a0f1d4332355, type: 3}
   entryLocalZ: -4
   introDelay: 1.5
   artifactVoiceVolume: 1
+  artifactVoiceFullVolumeDistance: 5
   idleReminderDelay: 15
   idleReminderMax: 3
   idleReminderClip: {fileID: 0}
@@ -1579,6 +1588,7 @@ MonoBehaviour:
   beaconMaxDistance: 20
   ambienceClip: {fileID: 8300000, guid: 5622cea7f00073a4d8667612db86670f, type: 3}
   ambienceVolume: 0.3
+  ambienceLoudness: 0.1
   roomHalfLength: 6
   duckWhileTalking: 0.3
   fadeTime: 0.6
@@ -1634,6 +1644,8 @@ MonoBehaviour:
   volume: 1
   minDistance: 6
   maxDistance: 40
+  farVolume: 0.7
+  farDistance: 10
   levelLoudness: 1
   soundLoudness: 0.15
   pauseNarrationForCues: 1
@@ -2803,6 +2815,7 @@ MonoBehaviour:
   gameIntroClip: {fileID: 8300000, guid: 049409c5dde06d5409760ecdd26471a0, type: 3}
   roomIntroClip: {fileID: 8300000, guid: 483abf2ea2cfe7a4da9e134d31148129, type: 3}
   lockMovementDuringIntro: 1
+  waitForStartButton: 1
   volume: 1
   targetLoudness: 0.1
   allowSkip: 1
@@ -2835,6 +2848,7 @@ MonoBehaviour:
   runQuiz: 1
   questionIntroClip: {fileID: 8300000, guid: 342514f544cfba54fa74b0de06310d7c, type: 3}
   answerReminderClip: {fileID: 8300000, guid: 8becd657a4cc6e348afb5d648b1ed4ad, type: 3}
+  controlsReminderQuestions: 2
   outroClip: {fileID: 8300000, guid: 0735767d7a9044c46a0578d44e213e61, type: 3}
   trueHand: 1
   randomizeVersions: 0
@@ -3453,12 +3467,15 @@ MonoBehaviour:
   previousRoom: {fileID: 1134814414}
   teleportStop: {fileID: 0}
   artifactViewDistance: 2.5
+  hitboxForward: 0
+  hitboxInward: 0
   artifactIntroClip: {fileID: 8300000, guid: 7908efc602f1ca74cbb13b63e031269c, type: 3}
   realClip: {fileID: 8300000, guid: 542f5e0e8c42b5f44aceff6036b4516f, type: 3}
   fakeClip: {fileID: 8300000, guid: bb3620bd2c505814aa0b8d25bcecb7f9, type: 3}
   entryLocalZ: -4
   introDelay: 1.5
   artifactVoiceVolume: 1
+  artifactVoiceFullVolumeDistance: 5
   idleReminderDelay: 15
   idleReminderMax: 3
   idleReminderClip: {fileID: 0}
@@ -3477,6 +3494,7 @@ MonoBehaviour:
   beaconMaxDistance: 20
   ambienceClip: {fileID: 8300000, guid: 76833f7dcd50a9c4aa6917feb7f64686, type: 3}
   ambienceVolume: 0.3
+  ambienceLoudness: 0.1
   roomHalfLength: 6
   duckWhileTalking: 0.3
   fadeTime: 0.6
@@ -3532,6 +3550,8 @@ MonoBehaviour:
   volume: 1
   minDistance: 6
   maxDistance: 40
+  farVolume: 0.7
+  farDistance: 10
   levelLoudness: 1
   soundLoudness: 0.15
   pauseNarrationForCues: 1
@@ -4611,12 +4631,15 @@ MonoBehaviour:
   previousRoom: {fileID: 141143156}
   teleportStop: {fileID: 0}
   artifactViewDistance: 2.5
+  hitboxForward: 0.45
+  hitboxInward: 0.35
   artifactIntroClip: {fileID: 8300000, guid: b71130238933c9f45a50e5ffd4d9b5dc, type: 3}
   realClip: {fileID: 8300000, guid: cd8b02b47cf50b6439a042bf61aed8aa, type: 3}
   fakeClip: {fileID: 8300000, guid: abb30abe9d6c93044a7464c62daa9eaa, type: 3}
   entryLocalZ: -4
   introDelay: 1.5
   artifactVoiceVolume: 1
+  artifactVoiceFullVolumeDistance: 5
   idleReminderDelay: 15
   idleReminderMax: 3
   idleReminderClip: {fileID: 0}
@@ -4635,6 +4658,7 @@ MonoBehaviour:
   beaconMaxDistance: 20
   ambienceClip: {fileID: 8300000, guid: 3d1d238265847e24aad714078f476c74, type: 3}
   ambienceVolume: 0.3
+  ambienceLoudness: 0.1
   roomHalfLength: 6
   duckWhileTalking: 0.3
   fadeTime: 0.6
@@ -4670,6 +4694,8 @@ MonoBehaviour:
   volume: 1
   minDistance: 6
   maxDistance: 40
+  farVolume: 0.7
+  farDistance: 10
   levelLoudness: 1
   soundLoudness: 0.15
   pauseNarrationForCues: 1
@@ -7683,12 +7709,15 @@ MonoBehaviour:
   previousRoom: {fileID: 0}
   teleportStop: {fileID: 0}
   artifactViewDistance: 2.5
+  hitboxForward: 0
+  hitboxInward: 0
   artifactIntroClip: {fileID: 8300000, guid: 4dea134151f3bba4aba8d5d32783c73f, type: 3}
   realClip: {fileID: 8300000, guid: 6c605619e29b1f143a55bdf4ee352527, type: 3}
   fakeClip: {fileID: 8300000, guid: 16df19703bb5b124aa80accb3108289d, type: 3}
   entryLocalZ: -4
   introDelay: 1.5
   artifactVoiceVolume: 1
+  artifactVoiceFullVolumeDistance: 5
   idleReminderDelay: 15
   idleReminderMax: 3
   idleReminderClip: {fileID: 0}
@@ -7707,6 +7736,7 @@ MonoBehaviour:
   beaconMaxDistance: 20
   ambienceClip: {fileID: 8300000, guid: 1222ce89871416d48a38fb81827e0fdd, type: 3}
   ambienceVolume: 0.3
+  ambienceLoudness: 0.1
   roomHalfLength: 6
   duckWhileTalking: 0.3
   fadeTime: 0.6
@@ -7762,6 +7792,8 @@ MonoBehaviour:
   volume: 1
   minDistance: 6
   maxDistance: 40
+  farVolume: 0.7
+  farDistance: 10
   levelLoudness: 1
   soundLoudness: 0.15
   pauseNarrationForCues: 1

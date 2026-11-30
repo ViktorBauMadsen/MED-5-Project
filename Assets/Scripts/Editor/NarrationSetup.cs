@@ -8,12 +8,12 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 // MED5 > Set Up Grabbing + Narration:
 // - turns every artifact into an XRGrabInteractable (picked up with grip, snapped back by ArtifactRoom on release)
 // - adds a MuseumNarrator to the Museum root with "Introduktion til spil" + "Room intro"
-// - assigns each room's "<artifact> Intro / Korrekt / Falsk" clips from Assets/Audio/Narration
+// - assigns each room's "<artifact> Intro / Korrekt / Falsk" clips from Assets/Audio/Narration/Artifacts/<artifact>
 // Safe to run again.
 public static class NarrationSetup
 {
     const string ClipFolder = "Assets/Audio/Narration";
-    const string IntroFolder = ClipFolder + "/Intros";
+    const string IntroFolder = ClipFolder + "/Artifacts"; // Artifacts/<artifact>: intro + Korrekt + Falsk
     const string OldIntroFolder = ClipFolder + "/old intros";
 
     // Artifact name (as in ArtifactRoom) -> start of its clip file names.
@@ -30,7 +30,7 @@ public static class NarrationSetup
     static void Setup()
     {
         var log = new System.Text.StringBuilder();
-        // Skips "old intros"; artifact intros come only from the "Intros" folder.
+        // Skips "old intros"; artifact intros come only from the "Artifacts" folder.
         var clips = AssetDatabase.FindAssets("t:AudioClip", new[] { ClipFolder })
             .Select(AssetDatabase.GUIDToAssetPath)
             .Where(p => !p.StartsWith(OldIntroFolder + "/"))

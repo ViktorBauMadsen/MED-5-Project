@@ -52,6 +52,14 @@ public class ArtifactRoom : MonoBehaviour
              "this stop) and the hitboxes move right away; copy the value you like after Play. " +
              "0 = off. Not used when Teleport Stop is set.")]
     [SerializeField, Min(0f)] float artifactViewDistance = 2.5f;
+    [Tooltip("Play mode: moves both artifacts' HITBOXES (not the models or voices) this far forward, away from the " +
+             "player (m, negative = toward). For rooms where the hitboxes end up level with or behind the player's head " +
+             "(Struensee: thin 0.2 m boards that were ~0.1 m behind the head, so players reached behind their back). " +
+             "Live-tunable in Play mode.")]
+    [SerializeField] float hitboxForward;
+    [Tooltip("Play mode: moves each artifact's hitbox this far toward the middle of the path (m), so the two are closer " +
+             "together and easier to reach from a chair (negative = further apart). Live-tunable in Play mode.")]
+    [SerializeField] float hitboxInward;
 
     [Header("Narration")]
     [Tooltip("The artifact's intro (e.g. \"Uroksen Intro\"). Plays when the player enters the room, followed by the narrator's Room intro.")]
@@ -140,9 +148,9 @@ public class ArtifactRoom : MonoBehaviour
     [SerializeField] AudioClip choiceRegisteredClip;
     [Tooltip("Seconds between \"choice registered\" and the result, so the two are heard separately.")]
     [SerializeField, Min(0f)] float resultDelay = 0.2f;
-    [Tooltip("Voice line after a correct choice: Narration/Det var korrekt. Set by MED5 > Set Up Feedback Sounds.")]
+    [Tooltip("Voice line after a correct choice: Narration/Game/Det var korrekt. Set by MED5 > Set Up Feedback Sounds.")]
     [SerializeField] AudioClip encouragementClip;
-    [Tooltip("Short, friendly voice line after a wrong choice: Narration/Incorrect (\"Hov, det er vidst ikke helt rigtigt\"). " +
+    [Tooltip("Short, friendly voice line after a wrong choice: Narration/Game/Incorrect (\"Hov, det er vidst ikke helt rigtigt\"). " +
              "Set by MED5 > Set Up Feedback Sounds. No new choice is accepted while it plays.")]
     [SerializeField] AudioClip tryAgainClip;
     [Tooltip("Seconds after a wrong choice before another choice is accepted (prevents double presses).")]
@@ -361,6 +369,7 @@ public class ArtifactRoom : MonoBehaviour
         hitboxesShifted = true;
         appliedStandDistance = standDistance;
         appliedModelDistance = artifactViewDistance;
+        ApplyHitboxNudge(); // independent of the view distance below
         float baseZ = BaseStopZ(standDistance);
         float extra = ExtraDistance(baseZ, out float modelFrontZ);
         if (float.IsPositiveInfinity(modelFrontZ))
@@ -381,6 +390,25 @@ public class ArtifactRoom : MonoBehaviour
     }
     bool hitboxesShifted;
     float appliedExtra, appliedStandDistance, appliedModelDistance = -1f;
+    float appliedForward, appliedInward;
+
+    // hitboxForward / hitboxInward: only the difference to what was already applied is moved, so it can be tuned live.
+    void ApplyHitboxNudge()
+    {
+        float dForward = hitboxForward - appliedForward, dInward = hitboxInward - appliedInward;
+        if (Mathf.Abs(dForward) < 0.0001f && Mathf.Abs(dInward) < 0.0001f) return;
+        foreach (var artifact in new[] { artifactA, artifactB })
+        {
+            if (artifact == null) continue;
+            // Inward = toward the path's center line (room-local x = 0), whichever side the artifact stands on.
+            float side = Mathf.Sign(transform.InverseTransformPoint(artifact.transform.position).x);
+            ShiftHitboxes(artifact, transform.forward * dForward - transform.right * (side * dInward));
+        }
+        appliedForward = hitboxForward;
+        appliedInward = hitboxInward;
+        Debug.Log($"[ArtifactRoom] {name}: hitboxes moved {hitboxForward:0.00} m forward and {hitboxInward:0.00} m inward " +
+                  "(models and voices stay).", this);
+    }
     // Fired when Artifact View Distance was changed in Play mode and this room's stop moved (GuidedNavigation moves the stop,
     // and the player if they are standing at it).
     public event System.Action<ArtifactRoom> StopMoved;
@@ -388,24 +416,27 @@ public class ArtifactRoom : MonoBehaviour
     void ShiftHitboxes(Vector3 worldShift)
     {
         foreach (var artifact in new[] { artifactA, artifactB })
+            if (artifact != null) ShiftHitboxes(artifact, worldShift, false);
+        Physics.SyncTransforms();
+    }
+
+    void ShiftHitboxes(XRBaseInteractable artifact, Vector3 worldShift, bool sync = true)
+    {
+        foreach (var c in artifact.GetComponentsInChildren<Collider>(true))
         {
-            if (artifact == null) continue;
-            foreach (var c in artifact.GetComponentsInChildren<Collider>(true))
+            var local = c.transform.InverseTransformVector(worldShift);
+            switch (c)
             {
-                var local = c.transform.InverseTransformVector(worldShift);
-                switch (c)
-                {
-                    case BoxCollider box: box.center += local; break;
-                    case SphereCollider sphere: sphere.center += local; break;
-                    case CapsuleCollider capsule: capsule.center += local; break;
-                    default:
-                        Debug.LogWarning($"[ArtifactRoom] {name}: can't move the {c.GetType().Name} on {c.name} " +
-                                         "(only box / sphere / capsule colliders); that hitbox stays where it was.", c);
-                        break;
-                }
+                case BoxCollider box: box.center += local; break;
+                case SphereCollider sphere: sphere.center += local; break;
+                case CapsuleCollider capsule: capsule.center += local; break;
+                default:
+                    Debug.LogWarning($"[ArtifactRoom] {name}: can't move the {c.GetType().Name} on {c.name} " +
+                                     "(only box / sphere / capsule colliders); that hitbox stays where it was.", c);
+                    break;
             }
         }
-        Physics.SyncTransforms();
+        if (sync) Physics.SyncTransforms();
     }
 
     // Colliders of both artifacts (for checking they can be reached from the teleport stop).
@@ -447,6 +478,9 @@ public class ArtifactRoom : MonoBehaviour
             ApplyModelDistance(appliedStandDistance);
             StopMoved?.Invoke(this);
         }
+        // Hitbox Forward / Inward changed in the inspector during Play: move the hitboxes right away.
+        if (hitboxesShifted && (!Mathf.Approximately(hitboxForward, appliedForward) || !Mathf.Approximately(hitboxInward, appliedInward)))
+            ApplyHitboxNudge();
         if (controls != null && grabBlocked != (controls.ArtifactControls != MuseumControls.ArtifactControlScheme.GripToHoldTriggerToChoose))
             ApplyControlScheme();
 
@@ -502,7 +536,13 @@ public class ArtifactRoom : MonoBehaviour
     void UpdateIdleReminder()
     {
         if (idleReminderDelay <= 0f || !IsActive || IsSolved || !StoryFinished || narrator == null)
+        {
+            // Count only from the end of the story. Presses before it (e.g. answering the previous room's quiz
+            // question, which this room also sees) left an old time here, so the reminder fired the moment the story
+            // ended and the controls were repeated in every room.
+            lastActivity = -1f;
             return;
+        }
         if (lastActivity < 0f || IsTalking || choosing || Time.time < nextChoiceTime)
         {
             lastActivity = Time.time;

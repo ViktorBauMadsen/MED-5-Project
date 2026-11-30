@@ -19,7 +19,7 @@ using UnityEngine.Events;
 // Points: `pointsPerCorrect` (1000) per correct answer; `scoreClips[n]` = "Du fik n x 1000 point", said after the outro.
 //
 // Audio: record the clips (script: Docs/Lydfiler feedback 25 nov.md + Docs/Quiz manuskript.md) into
-// Assets/Audio/Narration/Final Quiz and run MED5 > Set Up End Quiz. A missing question clip = a soft bell instead, then
+// Assets/Audio/Narration/Quiz and run MED5 > Set Up End Quiz. A missing question clip = a soft bell instead, then
 // `readAloudTime` seconds for the facilitator to read the question + answer aloud (the text is in the inspector, the
 // Console and the desktop help box). Results go to the SessionLogger (events + a _quiz.csv per session).
 public class EndQuiz : MonoBehaviour
@@ -28,7 +28,7 @@ public class EndQuiz : MonoBehaviour
     [Serializable]
     public class Statement
     {
-        [Tooltip("Folder in Assets/Audio/Narration/Final Quiz (MED5 > Set Up End Quiz finds the clips there). Also " +
+        [Tooltip("Folder in Assets/Audio/Narration/Quiz (MED5 > Set Up End Quiz finds the clips there). Also " +
                  "matches the room: the ArtifactRoom whose artifact name contains this word asks this question.")]
         public string artifact;
         [TextArea(1, 3)] public string question;
@@ -57,11 +57,14 @@ public class EndQuiz : MonoBehaviour
 
     [SerializeField] bool runQuiz = true;
     [Tooltip("Before EVERY question (\"Quiztid\": quiz time, a question + a statement, points). " +
-             "No buttons here: Answer Reminder Clip says them once per question, right before the answer. Optional.")]
+             "No buttons here: Answer Reminder Clip says them, in the first Controls Reminder Questions questions only. Optional.")]
     [SerializeField] AudioClip questionIntroClip;
-    [Tooltip("\"Husk knapperne\": right after Quiztid, BEFORE every question, e.g. \"Tryk på den øverste knap på højre " +
+    [Tooltip("\"Husk knapperne\": right after Quiztid, BEFORE the first Controls Reminder Questions questions, e.g. \"Tryk på den øverste knap på højre " +
              "controller hvis påstanden er rigtig, og på venstre hvis den er forkert\". Optional.")]
     [SerializeField] AudioClip answerReminderClip;
+    [Tooltip("The Answer Reminder (the buttons) is only played before the first N questions; after that the player " +
+             "knows them (like the rooms, which explain the controls in the first two only). 0 = every question.")]
+    [SerializeField, Min(0)] int controlsReminderQuestions = 2;
     [Tooltip("\"Outro\": the end of the game, after the last artifact's question (\"Tak fordi du hjalp Nationalmuseet " +
              "...\"). The score clip follows it. Optional.")]
     [SerializeField] AudioClip outroClip;
@@ -110,10 +113,10 @@ public class EndQuiz : MonoBehaviour
     [Header("Feedback")]
     [Tooltip("Off (default): a choice only gives a neutral tick + buzz. On: correct chime / soft wrong tone.")]
     [SerializeField] bool revealAnswer = false;
-    [Tooltip("Narrator says this after a CORRECT answer (Narration/Det var korrekt), even with Reveal Answer off. " +
+    [Tooltip("Narrator says this after a CORRECT answer (Narration/Game/Det var korrekt), even with Reveal Answer off. " +
              "Set by MED5 > Set Up End Quiz. Empty = nothing.")]
     [SerializeField] AudioClip correctAnswerClip;
-    [Tooltip("Narrator says this after a WRONG answer (Narration/Incorrect, \"Hov, det er vidst ikke helt rigtigt\"), " +
+    [Tooltip("Narrator says this after a WRONG answer (Narration/Game/Incorrect, \"Hov, det er vidst ikke helt rigtigt\"), " +
              "like in the rooms. Set by MED5 > Set Up End Quiz. Empty = nothing.")]
     [SerializeField] AudioClip wrongAnswerClip;
 
@@ -244,9 +247,12 @@ public class EndQuiz : MonoBehaviour
                 LogSetup();
                 int index = QuestionIndexFor(room);
                 // "Quiztid", then the buttons, BEFORE the question (group decision): the player is ready when it comes.
-                if ((questionIntroClip != null || answerReminderClip != null) && narrator != null)
+                // The buttons only in the first `controlsReminderQuestions` questions (handledRooms counts this one).
+                var reminder = controlsReminderQuestions <= 0 || handledRooms.Count <= controlsReminderQuestions
+                    ? answerReminderClip : null;
+                if ((questionIntroClip != null || reminder != null) && narrator != null)
                 {
-                    narrator.PlaySequence(questionIntroClip, answerReminderClip); // null clips are skipped
+                    narrator.PlaySequence(questionIntroClip, reminder); // null clips are skipped
                     yield return WaitForNarrator();
                     yield return new WaitForSeconds(gapBetweenParts);
                 }
