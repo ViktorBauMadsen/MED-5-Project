@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Evens out the loudness of voice clips that were recorded at different levels.
-// Leveled(clip) returns a copy of the clip scaled to the same average loudness (RMS), with a soft limiter
+// Leveled(clip) returns a copy of the clip scaled to the same loudness (RMS of the audible parts), with a soft limiter
 // so boosted clips don't clip. Copies are made once per clip and cached.
 // Needs the clip's Load Type to be "Decompress On Load" (the default); otherwise the clip is returned as is.
 public static class AudioLevel
@@ -61,10 +61,7 @@ public static class AudioLevel
         if (data.Length == 0 || !clip.GetData(data, 0))
             return null;
 
-        double sum = 0;
-        foreach (var s in data)
-            sum += s * s;
-        float rms = Mathf.Sqrt((float)(sum / data.Length));
+        float rms = ActiveRms(data, clip.channels, clip.frequency);
         if (rms < 1e-5f)
             return null; // silent clip
 
@@ -75,6 +72,36 @@ public static class AudioLevel
         var copy = AudioClip.Create(clip.name + " (leveled)", clip.samples, clip.channels, clip.frequency, false);
         copy.SetData(data, 0);
         return copy;
+    }
+
+    // Loudness of the parts you actually hear: RMS over 50 ms blocks, ignoring blocks more than GateDb below the loudest one
+    // (silence, pauses, fade tails). A plain RMS over the whole clip counts the silence too, so short sounds in a mostly
+    // silent clip (the belt plate, the coffin, the blacksmith) were boosted far louder than the rest.
+    const float GateDb = 30f;
+
+    static float ActiveRms(float[] data, int channels, int frequency)
+    {
+        int frames = data.Length / Mathf.Max(1, channels);
+        int blockFrames = Mathf.Max(1, frequency / 20);
+        int blocks = Mathf.Max(1, frames / blockFrames);
+        var blockSq = new double[blocks];
+        double loudest = 0;
+        for (int b = 0; b < blocks; b++)
+        {
+            int start = b * blockFrames * channels;
+            int end = b == blocks - 1 ? data.Length : start + blockFrames * channels;
+            double sum = 0;
+            for (int i = start; i < end; i++)
+                sum += data[i] * data[i];
+            blockSq[b] = sum / Mathf.Max(1, end - start);
+            if (blockSq[b] > loudest) loudest = blockSq[b];
+        }
+        double gate = loudest * Mathf.Pow(10f, -GateDb / 10f); // in squared (power) units
+        double active = 0;
+        int count = 0;
+        foreach (var sq in blockSq)
+            if (sq >= gate) { active += sq; count++; }
+        return count == 0 ? 0f : Mathf.Sqrt((float)(active / count));
     }
 
     // Linear up to 0.8, then curves smoothly towards 1 instead of hard clipping.

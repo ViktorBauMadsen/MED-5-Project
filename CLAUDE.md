@@ -380,3 +380,13 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   "Vælg imellem..." recording, restored from `Old audios 25-11-2026~` as its own file (own GUID, Decompress On Load).
   The idle reminder (`ReminderClip`) stays the short line WITH the controls in every room. Assigned by **MED5 > Set Up
   Feedback Sounds** (run + save the scene).
+- 2026-11-30: Uneven volume (user: some sounds barely audible, others very loud). Measured every clip (Blender `aud`,
+  after Unity's peak normalize): the voice recordings are all ~equal; the unevenness came from playback. Fixes:
+  (1) `AudioLevel` now levels by the RMS of the AUDIBLE parts (50 ms blocks within 30 dB of the loudest), not the whole
+  clip incl. silence, which boosted mostly-silent effects (belt plate 19 % sound, coffin, blacksmith, beheading) far too
+  loud. (2) Artifact descriptions were 3D with minDistance 1 m while the player stands ~2.5-3 m away (~9 dB under the
+  narrator): `ArtifactRoom.artifactVoiceFullVolumeDistance` 5 m. (3) Story sounds: logarithmic rolloff made the far
+  cues (aurochs, whale, drowning, 8-9 m) ~1/3 volume; now a custom curve: full up to `minDistance`, linear to
+  `RoomSoundscape.farVolume` 0.7 at `farDistance` 10 m. (4) Room ambience loops weren't leveled (Guldhornene wind ~8 dB
+  under the Uroksen background): leveled to `ArtifactRoom.ambienceLoudness` 0.1, then `ambienceVolume`. New fields, so
+  code defaults apply. Not yet listened to in the headset.

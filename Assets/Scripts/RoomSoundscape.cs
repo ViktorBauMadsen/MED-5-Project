@@ -55,10 +55,16 @@ public class RoomSoundscape : MonoBehaviour
 
     [Tooltip("Master volume for this room's story sounds.")]
     [SerializeField, Range(0f, 1f)] float volume = 1f;
-    [Tooltip("Within this distance (m) a sound plays at full volume; farther away it gets quieter (logarithmic).")]
+    [Tooltip("Within this distance (m) a sound plays at full volume; farther away it gets a little quieter (see Far Volume).")]
     [SerializeField, Min(0.1f)] float minDistance = 3f;
     public float MinDistance { get => minDistance; set => minDistance = value; }
     [SerializeField, Min(1f)] float maxDistance = 40f;
+    [Tooltip("Volume of a sound at Far Distance and beyond (1 = no drop). Logarithmic rolloff made far sounds (the aurochs, " +
+             "the whale, the drowning ~8-9 m away) about a third as loud as near ones; this keeps them clearly audible " +
+             "while still sounding a bit farther away. Left/right panning is unchanged.")]
+    [SerializeField, Range(0.1f, 1f)] float farVolume = 0.7f;
+    [Tooltip("Distance (m) at which the volume has dropped to Far Volume (linear from Min Distance).")]
+    [SerializeField, Min(0.5f)] float farDistance = 10f;
     [Tooltip("Bring every story sound to the same average loudness (like the narrator's voice), so quietly recorded " +
              "sounds (footsteps, the belt plate, axe sharpening, the suit...) are as clear as loud ones. Off = clips as recorded.")]
     [SerializeField] bool levelLoudness = true;
@@ -310,6 +316,16 @@ public class RoomSoundscape : MonoBehaviour
         atmosphereLoop = null;
     }
 
+    // Custom rolloff (x = distance / maxDistance): full volume up to minDistance, linear down to farVolume at farDistance.
+    AnimationCurve RolloffCurve()
+    {
+        float max = Mathf.Max(maxDistance, 1f);
+        float near = Mathf.Clamp01(minDistance / max);
+        float far = Mathf.Clamp(farDistance / max, near + 0.001f, 1f);
+        return new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(near, 1f), new Keyframe(far, farVolume),
+                                  new Keyframe(1f, farVolume));
+    }
+
     IEnumerator PlayCue(Cue cue, bool mirror, float volumeScale, bool repeat, AudioClip expectedNarration = null)
     {
         var listener = Camera.main != null ? Camera.main.transform : null;
@@ -329,9 +345,10 @@ public class RoomSoundscape : MonoBehaviour
         source.clip = levelLoudness ? AudioLevel.Leveled(cue.clip, soundLoudness) : cue.clip;
         source.spatialBlend = cue.spatialBlend;
         source.spatialize = true; // uses an HRTF plugin if one gets installed
-        source.rolloffMode = AudioRolloffMode.Logarithmic;
         source.minDistance = minDistance;
         source.maxDistance = maxDistance;
+        source.rolloffMode = AudioRolloffMode.Custom;
+        source.SetCustomCurve(AudioSourceCurveType.CustomRolloff, RolloffCurve());
         source.dopplerLevel = cue.doppler;
         source.playOnAwake = false;
         var p = new Playing { source = source, baseVolume = cue.volume * volume * volumeScale, atmosphere = cue.atmosphere, repeat = repeat };

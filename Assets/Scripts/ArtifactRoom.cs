@@ -65,6 +65,10 @@ public class ArtifactRoom : MonoBehaviour
     [Tooltip("Seconds between arriving in the room and the start of the artifact intro (the room's ambience fades in meanwhile).")]
     [SerializeField, Min(0f)] float introDelay = 1.5f;
     [SerializeField, Range(0f, 1f)] float artifactVoiceVolume = 1f;
+    [Tooltip("The artifact descriptions play at full volume within this distance (m) of the artifact; they still come " +
+             "from its side. The player stands ~2.5-3 m from the models (Artifact View Distance), where the old 1 m made " +
+             "the descriptions ~9 dB quieter than the narrator.")]
+    [SerializeField, Min(0.5f)] float artifactVoiceFullVolumeDistance = 5f;
 
     [Header("Reminder when the player gets stuck")]
     [Tooltip("After the story: if the player presses no button for this many seconds while nobody is talking, the " +
@@ -113,6 +117,10 @@ public class ArtifactRoom : MonoBehaviour
              "is in the room. Empty = none.")]
     [SerializeField] AudioClip ambienceClip;
     [SerializeField, Range(0f, 1f)] float ambienceVolume = 0.3f;
+    [Tooltip("The background loops were recorded at very different levels (the Guldhornene wind ~8 dB quieter than the " +
+             "Uroksen background). Each loop is brought to this loudness (RMS of the audible parts) before Ambience Volume " +
+             "is applied. 0 = loops as recorded.")]
+    [SerializeField, Range(0f, 0.3f)] float ambienceLoudness = 0.1f;
     [Tooltip("The ambience plays while the player's head is within this distance (m) of the room's center along the path.")]
     [SerializeField, Min(0f)] float roomHalfLength = 6f;
 
@@ -724,8 +732,8 @@ public class ArtifactRoom : MonoBehaviour
         source.spatialBlend = 1f;      // comes from the artifact itself
         source.spatialize = true;
         source.rolloffMode = AudioRolloffMode.Logarithmic;
-        source.minDistance = 1f;       // full volume within arm's reach
-        source.maxDistance = 15f;
+        source.minDistance = artifactVoiceFullVolumeDistance; // full volume where the player stands
+        source.maxDistance = Mathf.Max(15f, artifactVoiceFullVolumeDistance * 3f);
         source.dopplerLevel = 0f;
         source.volume = artifactVoiceVolume;
         return source;
@@ -759,7 +767,7 @@ public class ArtifactRoom : MonoBehaviour
         host.transform.SetParent(transform, false);
         if (display != null) host.transform.position = display.transform.position;
         var source = host.AddComponent<AudioSource>();
-        source.clip = ambienceClip;
+        source.clip = ambienceLoudness > 0f ? AudioLevel.Leveled(ambienceClip, ambienceLoudness) : ambienceClip;
         source.loop = true;
         source.volume = 0f;
         source.playOnAwake = false;
