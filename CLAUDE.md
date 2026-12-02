@@ -429,3 +429,7 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   effects: the five "... opdateret" premixes, "Egtvedpigen intro" + "Struense audio intro" premixes, "lyden af fundne
   guldhorn", Guldhornene "fodspor", the long "fodtrin lyd struense" (the 4 s "kort" cut is used). Every file left in
   Assets/Audio is used by PlayScene.
+- 2026-12-02: Egtvedpigen quiz "Sidste spørgsmål rigtig (4)" re-recorded (Egtved's true statement, used because
+  `isTrue` = 1). The old file was deleted in Unity and the new one added under the same name, so Unity gave it a NEW GUID
+  and the scene's `trueClip` went missing; the old GUID (56d5a3bd...) was put back in the .meta. LESSON: to replace a clip,
+  overwrite the file outside Unity (keep the .meta), don't delete + re-add.
