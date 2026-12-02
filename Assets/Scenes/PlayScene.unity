@@ -1372,7 +1372,7 @@ MonoBehaviour:
   extendedInfoClip: {fileID: 0}
   extendedInfoOfferClip: {fileID: 0}
   extendedInfoWindow: 15
-  showRealFakeColors: 1
+  showRealFakeColors: 0
   soundBeacons: 0
   beaconClip: {fileID: 0}
   beaconPulseGap: 1
@@ -1576,7 +1576,7 @@ MonoBehaviour:
   extendedInfoClip: {fileID: 0}
   extendedInfoOfferClip: {fileID: 0}
   extendedInfoWindow: 15
-  showRealFakeColors: 1
+  showRealFakeColors: 0
   soundBeacons: 0
   beaconClip: {fileID: 0}
   beaconPulseGap: 1
@@ -3482,7 +3482,7 @@ MonoBehaviour:
   extendedInfoClip: {fileID: 0}
   extendedInfoOfferClip: {fileID: 0}
   extendedInfoWindow: 15
-  showRealFakeColors: 1
+  showRealFakeColors: 0
   soundBeacons: 0
   beaconClip: {fileID: 0}
   beaconPulseGap: 1
@@ -4646,7 +4646,7 @@ MonoBehaviour:
   extendedInfoClip: {fileID: 0}
   extendedInfoOfferClip: {fileID: 0}
   extendedInfoWindow: 15
-  showRealFakeColors: 1
+  showRealFakeColors: 0
   soundBeacons: 0
   beaconClip: {fileID: 0}
   beaconPulseGap: 1
@@ -7724,7 +7724,7 @@ MonoBehaviour:
   extendedInfoClip: {fileID: 0}
   extendedInfoOfferClip: {fileID: 0}
   extendedInfoWindow: 15
-  showRealFakeColors: 1
+  showRealFakeColors: 0
   soundBeacons: 0
   beaconClip: {fileID: 0}
   beaconPulseGap: 1

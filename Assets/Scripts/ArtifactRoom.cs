@@ -99,7 +99,7 @@ public class ArtifactRoom : MonoBehaviour
 
     [Header("Testing")]
     [Tooltip("Tint the real artifact green and the fake one red (grey while Random is unresolved). Turn off for real models.")]
-    [SerializeField] bool showRealFakeColors = true;
+    [SerializeField] bool showRealFakeColors = false;
 
     [Header("Audio beacons (off: the controller's proximity buzz guides the hands instead, see MuseumControls)")]
     [Tooltip("Emit a hum pulse from each artifact while the room is active.")]
