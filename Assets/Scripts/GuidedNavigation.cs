@@ -26,7 +26,7 @@ using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 // - stick turning and teleport are disabled
 // - far pointing (ray) is disabled, so artifacts can only be chosen by touching them
 // - the player's head is kept inside a narrow lane around the path
-// - bumping into a wall/door or the lane edge gives a thud sound + haptic pulse
+// - bumping into a wall/door or the lane edge gives a haptic pulse (no sound)
 // Turn guided mode off for free exploration (sighted players).
 public class GuidedNavigation : MonoBehaviour
 {
@@ -94,10 +94,7 @@ public class GuidedNavigation : MonoBehaviour
     [SerializeField] bool calibrateEyeHeight = true;
     [SerializeField, Range(1f, 2f)] float targetEyeHeight = 1.6f;
 
-    [Header("Bump feedback")]
-    [Tooltip("Played when the player bumps into something. A placeholder thud is used if empty.")]
-    [SerializeField] AudioClip bumpClip;
-    [SerializeField, Range(0f, 1f)] float bumpVolume = 0.8f;
+    [Header("Bump feedback (haptic only; the thud sound was removed)")]
     [SerializeField] float bumpHapticAmplitude = 0.6f;
     [SerializeField] float bumpHapticDuration = 0.15f;
     [Tooltip("Minimum seconds between two bump feedbacks.")]
@@ -158,8 +155,6 @@ public class GuidedNavigation : MonoBehaviour
             return;
         }
 
-        if (bumpClip == null)
-            bumpClip = PlaceholderAudio.Thud;
         if (teleportClip == null)
             teleportClip = PlaceholderAudio.Arrive;
         controls = MuseumControls.Get();
@@ -699,7 +694,6 @@ public class GuidedNavigation : MonoBehaviour
         if (Time.time - lastBumpTime < bumpCooldown)
             return;
         lastBumpTime = Time.time;
-        AudioSource.PlayClipAtPoint(bumpClip, soundPosition, bumpVolume);
         foreach (var haptics in hapticPlayers)
             haptics.SendHapticImpulse(bumpHapticAmplitude, bumpHapticDuration);
     }
@@ -718,8 +712,6 @@ public class GuidedNavigation : MonoBehaviour
         if (Time.timeSinceLevelLoad < 1f || Time.time - lastBumpTime < bumpCooldown)
             return;
         lastBumpTime = Time.time;
-
-        AudioSource.PlayClipAtPoint(bumpClip, soundPosition, bumpVolume);
         foreach (var haptics in hapticPlayers)
             haptics.SendHapticImpulse(bumpHapticAmplitude, bumpHapticDuration);
     }

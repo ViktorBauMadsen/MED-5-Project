@@ -433,3 +433,5 @@ Designed first and foremost for **blind / visually impaired players**, but also 
   `isTrue` = 1). The old file was deleted in Unity and the new one added under the same name, so Unity gave it a NEW GUID
   and the scene's `trueClip` went missing; the old GUID (56d5a3bd...) was put back in the .meta. LESSON: to replace a clip,
   overwrite the file outside Unity (keep the .meta), don't delete + re-add.
+- 2026-12-06: Wall / lane-edge bump THUD sound removed completely (user). `GuidedNavigation.Bump` / `BlockedFeedback`
+  now only send the bump haptic; `bumpClip` / `bumpVolume` fields deleted (`PlaceholderAudio.Thud` is unused now).
